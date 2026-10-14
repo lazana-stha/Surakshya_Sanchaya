@@ -1,0 +1,74 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+Thumbs.db
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ and Android Studio
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# VS Code
+# Keep this commented if you want to share VS Code settings with your team.
+#.vscode/
+
+# Flutter / Dart / Pub
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Flutter plugin and package files
+.flutter-plugins-dependencies
+
+# Symbolication
+app.*.symbols
+
+# Obfuscation
+app.*.map.json
+
+# Android build artifacts
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Widget Preview
+.widget_preview/
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Local configuration files
+*.local
+secrets.json
+secrets.yaml
+secrets.yml
+
+# Signing keys and credentials
+*.jks
+*.keystore
+key.properties
+
+# Logs and temporary files
+npm-debug.log*
+yarn-debug.log*
+*.tmp
