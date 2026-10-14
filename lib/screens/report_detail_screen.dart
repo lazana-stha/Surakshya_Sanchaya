@@ -2,9 +2,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
+import '../models/report_types.dart';
 import '../services/photo_storage.dart';
 import '../services/report_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/language_menu_button.dart';
 import 'report_list_screen.dart';
 
 class ReportDetailScreen extends StatelessWidget {
@@ -16,23 +19,23 @@ class ReportDetailScreen extends StatelessWidget {
     BuildContext context,
     List<String> photoIds,
   ) async {
+    final s = AppStrings.of(context);
+
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('रिपोर्ट मेट्ने?'),
-        content: const Text(
-          'यो रिपोर्ट र यसका फोटोहरू स्थायी रूपमा हटाइनेछन्।',
-        ),
+        title: Text(s.deleteReportTitle),
+        content: Text(s.deleteReportBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('रद्द गर्नुहोस्'),
+            child: Text(s.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'मेट्नुहोस्',
-              style: TextStyle(color: Colors.red),
+            child: Text(
+              s.delete,
+              style: const TextStyle(color: Colors.red),
             ),
           ),
         ],
@@ -68,10 +71,22 @@ class ReportDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final r = ReportRepository.report(reportKey);
+
     if (r == null) {
-      return const Scaffold(body: Center(child: Text('रिपोर्ट फेला परेन।')));
+      return Scaffold(body: Center(child: Text(s.reportNotFound)));
     }
+
+    final type = DisasterType.fromStored(r['type'] as String?);
+    final status = ReportStatus.fromStored(r['status'] as String?);
+    final typeLabel =
+        type != null ? s.disasterName(type) : '${r['type'] ?? ''}';
+    final statusLabel =
+        status != null ? s.statusName(status) : '${r['status'] ?? ''}';
+
+    final synced = r['syncStatus'] == 'synced';
+    final syncLabel = synced ? s.syncSynced : s.syncPending;
 
     final photoIds = List<String>.from(r['photoPaths'] ?? const []);
     final lat = r['latitude'];
@@ -79,10 +94,11 @@ class ReportDetailScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('रिपोर्ट विवरण'),
+        title: Text(s.reportDetails),
         backgroundColor: AppTheme.green,
         foregroundColor: Colors.white,
         actions: [
+          const LanguageMenuButton(),
           IconButton(
             icon: const Icon(Icons.delete_outline),
             onPressed: () => _confirmDelete(context, photoIds),
@@ -92,21 +108,21 @@ class ReportDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _row('प्रकोप', '${r['type'] ?? ''}'),
-          _row('अवस्था', '${r['status'] ?? ''}'),
-          _row('नाम', '${r['name'] ?? ''}'),
-          _row('विवरण', '${r['description'] ?? ''}'),
+          _row(s.fieldDisaster, typeLabel),
+          _row(s.statusLabel, statusLabel),
+          _row(s.fieldName, '${r['name'] ?? ''}'),
+          _row(s.fieldDescription, '${r['description'] ?? ''}'),
           _row(
-            'स्थान',
-            (lat != null && lng != null) ? '$lat, $lng' : 'उपलब्ध छैन',
+            s.fieldLocation,
+            (lat != null && lng != null) ? '$lat, $lng' : s.notAvailable,
           ),
-          _row('समय', ReportsListScreen.formatDate(r['createdAt'] as String?)),
-          _row('Sync', '${r['syncStatus'] ?? ''}'),
+          _row(s.fieldTime, ReportsListScreen.formatDate(r['createdAt'] as String?)),
+          _row(s.fieldSync, syncLabel),
           if (photoIds.isNotEmpty) ...[
             const SizedBox(height: 16),
-            const Text(
-              'फोटोहरू',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            Text(
+              s.photosHeading,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 8),
             for (final id in photoIds) _PhotoTile(photoId: id),
@@ -130,6 +146,8 @@ class _PhotoTileState extends State<_PhotoTile> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: FutureBuilder<Uint8List?>(
@@ -143,9 +161,9 @@ class _PhotoTileState extends State<_PhotoTile> {
           }
           final bytes = snap.data;
           if (bytes == null) {
-            return const SizedBox(
+            return SizedBox(
               height: 80,
-              child: Center(child: Text('फोटो उपलब्ध छैन')),
+              child: Center(child: Text(s.photoUnavailable)),
             );
           }
           return ClipRRect(

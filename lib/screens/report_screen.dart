@@ -1,17 +1,18 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../l10n/app_strings.dart';
+import '../models/report_types.dart';
 import '../services/location_service.dart';
 import '../services/photo_storage.dart';
 import '../services/report_repository.dart';
 import '../theme/app_theme.dart';
 
 class ReportScreen extends StatefulWidget {
-  final String disaster;
-  final String status;
+  final DisasterType disaster;
+  final ReportStatus status;
 
   const ReportScreen({
     super.key,
@@ -23,17 +24,23 @@ class ReportScreen extends StatefulWidget {
   State<ReportScreen> createState() => _ReportScreenState();
 }
 
-class _ReportScreenState extends State<ReportScreen> {
+class _ReportScreenState extends State<ReportScreen>
+    with WidgetsBindingObserver {
   final nameController = TextEditingController();
   final descriptionController = TextEditingController();
   final ImagePicker imagePicker = ImagePicker();
 
-  Position? position;
+  double? latitude;
+  double? longitude;
   bool locating = false;
   bool saving = false;
   bool pickingPhotos = false;
 
-  String locationMessage = 'स्थान पत्ता लगाइएको छैन';
+  /// True while we wait for the user to switch location services on. When the
+  /// app comes back to the foreground we try a fresh fix again.
+  bool _waitingForService = false;
+
+  String? locationMessage;
 
   final List<String> attachedPhotoPaths = [];
   final Map<String, Uint8List> photoBytes = {};
@@ -41,43 +48,116 @@ class _ReportScreenState extends State<ReportScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     nameController.text =
         ReportRepository.settings.get('name', defaultValue: '') as String;
-    getLocation();
+    WidgetsBinding.instance.addPostFrameCallback((_) => getLocation());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    nameController.dispose();
+    descriptionController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _waitingForService) {
+      _waitingForService = false;
+      getLocation();
+    }
   }
 
   Future<void> getLocation() async {
-    if (!mounted) return;
+    if (!mounted || locating) return;
+    final s = AppStrings.of(context);
 
     setState(() {
       locating = true;
-      locationMessage = 'स्थान पत्ता लगाउँदै...';
+      locationMessage = s.locating;
     });
 
-    try {
-      final result = await LocationService.getCurrentLocation();
+    var result = await LocationService.getCurrentLocation();
+    if (!mounted) return;
+
+    // Location is off: ask the user to turn it on.
+    if (result.status == LocationStatus.serviceDisabled) {
+      final turnOn = await _askToTurnOnLocation(s);
       if (!mounted) return;
 
-      setState(() {
-        position = result.position;
-        locationMessage = result.message;
-      });
-    } catch (error) {
-      debugPrint('Location error: $error');
-      if (!mounted) return;
-
-      setState(() {
-        locationMessage = 'स्थान पत्ता लगाउन सकिएन।';
-      });
-    } finally {
-      if (mounted) {
-        setState(() => locating = false);
+      if (turnOn == true) {
+        _waitingForService = true;
+        await LocationService.openLocationSettings();
       }
+
+      // Whether they declined or went to settings, show what we have right away
+      // instead of making them wait.
+      result = await LocationService.lastKnownResult();
+      if (!mounted) return;
+    }
+
+    _apply(result, s);
+  }
+
+  Future<bool?> _askToTurnOnLocation(AppStrings s) {
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.locationOffTitle),
+        content: Text(s.locationOffBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.notNow),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s.openSettings),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _apply(LocationResult result, AppStrings s) {
+    final position = result.position;
+    setState(() {
+      latitude = position?.latitude;
+      longitude = position?.longitude;
+      locationMessage = _message(result, s);
+      locating = false;
+    });
+  }
+
+  String _message(LocationResult result, AppStrings s) {
+    final position = result.position;
+    final coords = position != null
+        ? '${position.latitude}, ${position.longitude}'
+        : '';
+
+    switch (result.status) {
+      case LocationStatus.success:
+        return coords;
+      case LocationStatus.lastKnown:
+        return '${s.lastKnownLocation}: $coords';
+      case LocationStatus.serviceDisabled:
+        return position != null
+            ? '${s.lastKnownLocation}: $coords'
+            : s.gpsOff;
+      case LocationStatus.permissionDenied:
+        return position != null
+            ? '${s.lastKnownLocation}: $coords'
+            : s.permissionDenied;
+      case LocationStatus.unavailable:
+        return s.locationFailed;
     }
   }
 
   Future<void> pickPhotos() async {
     if (pickingPhotos) return;
+    final s = AppStrings.of(context);
 
     setState(() => pickingPhotos = true);
 
@@ -103,7 +183,7 @@ class _ReportScreenState extends State<ReportScreen> {
 
       if (photos.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${photos.length} वटा फोटो थपियो।')),
+          SnackBar(content: Text(s.photosAdded(photos.length))),
         );
       }
     } catch (error, stackTrace) {
@@ -113,7 +193,7 @@ class _ReportScreenState extends State<ReportScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('फोटो थप्न सकिएन: $error')),
+        SnackBar(content: Text(s.photoAddError(error))),
       );
     } finally {
       if (mounted) {
@@ -123,6 +203,7 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   Future<void> removePhoto(String id) async {
+    final s = AppStrings.of(context);
     try {
       await PhotoStorage.delete(id);
       if (!mounted) return;
@@ -136,13 +217,14 @@ class _ReportScreenState extends State<ReportScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('फोटो हटाउन सकिएन: $error')),
+        SnackBar(content: Text(s.photoRemoveError(error))),
       );
     }
   }
 
   Future<void> submitReport() async {
     if (saving) return;
+    final s = AppStrings.of(context);
 
     setState(() => saving = true);
 
@@ -152,12 +234,12 @@ class _ReportScreenState extends State<ReportScreen> {
       await ReportRepository.settings.put('name', name);
 
       await ReportRepository.addReport({
-        'type': widget.disaster,
-        'status': widget.status,
+        'type': widget.disaster.name,
+        'status': widget.status.name,
         'name': name,
         'description': descriptionController.text.trim(),
-        'latitude': position?.latitude,
-        'longitude': position?.longitude,
+        'latitude': latitude,
+        'longitude': longitude,
         'photoPaths': List<String>.from(attachedPhotoPaths),
         'createdAt': DateTime.now().toIso8601String(),
         'syncStatus': 'pending',
@@ -166,7 +248,7 @@ class _ReportScreenState extends State<ReportScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('रिपोर्ट यस उपकरणमा सुरक्षित गरियो।')),
+        SnackBar(content: Text(s.reportSaved)),
       );
 
       Navigator.popUntil(context, (route) => route.isFirst);
@@ -174,7 +256,7 @@ class _ReportScreenState extends State<ReportScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('रिपोर्ट सुरक्षित गर्न सकिएन: $error')),
+        SnackBar(content: Text(s.reportSaveError(error))),
       );
     } finally {
       if (mounted) {
@@ -184,17 +266,12 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   @override
-  void dispose() {
-    nameController.dispose();
-    descriptionController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('रिपोर्ट विवरण'),
+        title: Text(s.reportDetails),
         backgroundColor: AppTheme.green,
         foregroundColor: Colors.white,
       ),
@@ -203,29 +280,29 @@ class _ReportScreenState extends State<ReportScreen> {
           padding: const EdgeInsets.all(20),
           children: [
             Text(
-              'विपद्: ${widget.disaster}',
+              '${s.disasterLabel}: ${s.disasterName(widget.disaster)}',
               style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
-              'अवस्था: ${widget.status}',
+              '${s.statusLabel}: ${s.statusName(widget.status)}',
               style: const TextStyle(fontSize: 17),
             ),
             const SizedBox(height: 22),
             TextField(
               controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'तपाईंको नाम',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.person),
+              decoration: InputDecoration(
+                labelText: s.yourName,
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.person),
               ),
             ),
             const SizedBox(height: 18),
             Card(
               child: ListTile(
                 leading: const Icon(Icons.location_on, color: AppTheme.green),
-                title: const Text('तपाईंको स्थान (GPS)'),
-                subtitle: Text(locationMessage),
+                title: Text(s.yourLocation),
+                subtitle: Text(locationMessage ?? s.locationUnknown),
                 trailing: locating
                     ? const SizedBox(
                         width: 22,
@@ -239,9 +316,9 @@ class _ReportScreenState extends State<ReportScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
-              'फोटो संलग्न गर्नुहोस्',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Text(
+              s.attachPhotos,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
@@ -255,8 +332,8 @@ class _ReportScreenState extends State<ReportScreen> {
                   : const Icon(Icons.add_a_photo),
               label: Text(
                 pickingPhotos
-                    ? 'फोटो थप्दै...'
-                    : 'फोटो थप्नुहोस् (${attachedPhotoPaths.length})',
+                    ? s.addingPhotos
+                    : s.addPhotos(attachedPhotoPaths.length),
               ),
             ),
             if (attachedPhotoPaths.isNotEmpty) ...[
@@ -302,10 +379,10 @@ class _ReportScreenState extends State<ReportScreen> {
             TextField(
               controller: descriptionController,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'थप विवरण (वैकल्पिक)',
-                hintText: 'के भएको हो लेख्नुहोस्...',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: s.additionalDetails,
+                hintText: s.describeHint,
+                border: const OutlineInputBorder(),
                 alignLabelWithHint: true,
               ),
             ),
@@ -315,9 +392,7 @@ class _ReportScreenState extends State<ReportScreen> {
               child: ElevatedButton.icon(
                 onPressed: saving ? null : submitReport,
                 icon: const Icon(Icons.send),
-                label: Text(
-                  saving ? 'सुरक्षित गर्दै...' : 'रिपोर्ट पठाउनुहोस्',
-                ),
+                label: Text(saving ? s.saving : s.submitReport),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.green,
                   foregroundColor: Colors.white,
@@ -325,11 +400,10 @@ class _ReportScreenState extends State<ReportScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'नोट: अहिले रिपोर्ट यस उपकरणमा मात्र सुरक्षित हुन्छ। '
-              'इन्टरनेट वा अफलाइन सञ्चारमार्फत पठाउने सुविधा पछि थपिनेछ।',
+            Text(
+              s.offlineNote,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: 13),
             ),
           ],
         ),

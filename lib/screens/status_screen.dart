@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
+import '../models/report_types.dart';
 import '../theme/app_theme.dart';
 import 'report_screen.dart';
 
 class StatusScreen extends StatelessWidget {
-  final String disaster;
+  final DisasterType disaster;
 
   const StatusScreen({super.key, required this.disaster});
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -24,7 +28,7 @@ class StatusScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                disaster,
+                s.disasterName(disaster),
                 style: const TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
@@ -46,19 +50,19 @@ class StatusScreen extends StatelessWidget {
                       MaterialPageRoute(
                         builder: (_) => ReportScreen(
                           disaster: disaster,
-                          status: 'सुरक्षित',
+                          status: ReportStatus.safe,
                         ),
                       ),
                     );
                   },
-                  child: const Column(
+                  child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.shield_rounded, size: 65),
-                      SizedBox(height: 12),
+                      const Icon(Icons.shield_rounded, size: 65),
+                      const SizedBox(height: 12),
                       Text(
-                        'म सुरक्षित छु',
-                        style: TextStyle(
+                        s.iAmSafe,
+                        style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
                         ),
@@ -84,20 +88,20 @@ class StatusScreen extends StatelessWidget {
                       MaterialPageRoute(
                         builder: (_) => ReportScreen(
                           disaster: disaster,
-                          status: 'आपत्कालीन सहायता चाहिन्छ',
+                          status: ReportStatus.emergency,
                         ),
                       ),
                     );
                   },
-                  child: const Column(
+                  child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.warning_rounded, size: 65),
-                      SizedBox(height: 12),
+                      const Icon(Icons.warning_rounded, size: 65),
+                      const SizedBox(height: 12),
                       Text(
-                        'आपत्कालीन सहायता चाहिन्छ',
+                        s.needEmergencyHelp,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 25,
                           fontWeight: FontWeight.bold,
                         ),

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 
+import '../l10n/app_strings.dart';
+import '../models/report_types.dart';
 import '../services/report_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/language_menu_button.dart';
 import 'report_detail_screen.dart';
 
 class ReportsListScreen extends StatelessWidget {
@@ -18,24 +21,23 @@ class ReportsListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final box = ReportRepository.reports;
+    final s = AppStrings.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('सुरक्षित रिपोर्टहरू'),
+        title: Text(s.reportsTitle),
         backgroundColor: AppTheme.green,
         foregroundColor: Colors.white,
+        actions: const [LanguageMenuButton()],
       ),
       body: ValueListenableBuilder<Box>(
         valueListenable: box.listenable(),
         builder: (context, box, _) {
-          final keys = ReportRepository.keysNewestFirst; // newest first
+          final keys = ReportRepository.keysNewestFirst;
 
           if (keys.isEmpty) {
-            return const Center(
-              child: Text(
-                'अहिलेसम्म कुनै रिपोर्ट छैन।',
-                style: TextStyle(fontSize: 16),
-              ),
+            return Center(
+              child: Text(s.noReports, style: const TextStyle(fontSize: 16)),
             );
           }
 
@@ -45,21 +47,29 @@ class ReportsListScreen extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(height: 8),
             itemBuilder: (context, i) {
               final key = keys[i];
-              final report = Map<String, dynamic>.from(box.get(key) as Map);
+              final report = ReportRepository.report(key)!;
+
+              final type = DisasterType.fromStored(report['type'] as String?);
+              final status =
+                  ReportStatus.fromStored(report['status'] as String?);
+
+              final typeLabel =
+                  type != null ? s.disasterName(type) : '${report['type'] ?? ''}';
+              final statusLabel = status != null
+                  ? s.statusName(status)
+                  : '${report['status'] ?? ''}';
+              final isSafe = status == ReportStatus.safe;
+
               final photoCount = (report['photoPaths'] as List?)?.length ?? 0;
               final synced = report['syncStatus'] == 'synced';
 
               return Card(
                 child: ListTile(
                   leading: Icon(
-                    report['status'] == 'सुरक्षित'
-                        ? Icons.shield_rounded
-                        : Icons.warning_rounded,
-                    color: report['status'] == 'सुरक्षित'
-                        ? AppTheme.green
-                        : Colors.red,
+                    isSafe ? Icons.shield_rounded : Icons.warning_rounded,
+                    color: isSafe ? AppTheme.green : Colors.red,
                   ),
-                  title: Text('${report['type']} • ${report['status']}'),
+                  title: Text('$typeLabel • $statusLabel'),
                   subtitle: Text(
                     '${formatDate(report['createdAt'] as String?)}'
                     '${photoCount > 0 ? '  •  📷 $photoCount' : ''}\n'

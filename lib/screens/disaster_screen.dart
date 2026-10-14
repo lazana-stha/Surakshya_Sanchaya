@@ -1,34 +1,32 @@
 import 'package:flutter/material.dart';
 
-import 'report_list_screen.dart';
-
+import '../l10n/app_strings.dart';
+import '../models/report_types.dart';
 import '../theme/app_theme.dart';
+import '../widgets/language_menu_button.dart';
+import 'report_list_screen.dart';
 import 'status_screen.dart';
 
 class DisasterScreen extends StatelessWidget {
   const DisasterScreen({super.key});
 
-  static const disasters = [
-    {'name': 'पहिरो', 'image': 'assets/disasters/landslide.jpg'},
-    {'name': 'बाढी', 'image': 'assets/disasters/flood.jpg'},
-    {'name': 'भूकम्प', 'image': 'assets/disasters/earthquake.jpg'},
-    {'name': 'आगलागी', 'image': 'assets/disasters/fire.jpg'},
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppTheme.green,
         foregroundColor: Colors.white,
-        title: const Text(
-          'सुरक्षा सञ्चय',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          s.appTitle,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
         actions: [
+          const LanguageMenuButton(),
           IconButton(
-            tooltip: 'रिपोर्टहरू',
+            tooltip: s.reportsTooltip,
             icon: const Icon(Icons.list_alt),
             onPressed: () {
               Navigator.push(
@@ -44,19 +42,19 @@ class DisasterScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
+            Padding(
+              padding: const EdgeInsets.all(16),
               child: Text(
-                'कस्तो विपद् परेको छ?',
-                style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+                s.homePrompt,
+                style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
               ),
             ),
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                itemCount: disasters.length,
+                itemCount: DisasterType.values.length,
                 itemBuilder: (context, index) {
-                  final disaster = disasters[index];
+                  final disaster = DisasterType.values[index];
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 14),
@@ -72,7 +70,7 @@ class DisasterScreen extends StatelessWidget {
                                 context,
                                 MaterialPageRoute(
                                   builder: (_) =>
-                                      StatusScreen(disaster: disaster['name']!),
+                                      StatusScreen(disaster: disaster),
                                 ),
                               );
                             },
@@ -80,7 +78,7 @@ class DisasterScreen extends StatelessWidget {
                               fit: StackFit.expand,
                               children: [
                                 Image.asset(
-                                  disaster['image']!,
+                                  disaster.asset,
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, _, _) =>
                                       Container(color: AppTheme.green),
@@ -88,7 +86,7 @@ class DisasterScreen extends StatelessWidget {
                                 Container(color: Colors.black.withAlpha(105)),
                                 Center(
                                   child: Text(
-                                    disaster['name']!,
+                                    s.disasterName(disaster),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 30,
