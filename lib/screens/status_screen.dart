@@ -60,11 +60,17 @@ class StatusScreen extends StatelessWidget {
                     children: [
                       const Icon(Icons.shield_rounded, size: 65),
                       const SizedBox(height: 12),
-                      Text(
-                        s.iAmSafe,
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            s.iAmSafe,
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -98,12 +104,18 @@ class StatusScreen extends StatelessWidget {
                     children: [
                       const Icon(Icons.warning_rounded, size: 65),
                       const SizedBox(height: 12),
-                      Text(
-                        s.needEmergencyHelp,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 25,
-                          fontWeight: FontWeight.bold,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            s.needEmergencyHelp,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 25,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ),
                     ],

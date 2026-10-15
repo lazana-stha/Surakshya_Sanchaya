@@ -4,6 +4,7 @@ import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 
 import 'l10n/app_strings.dart';
 import 'screens/disaster_screen.dart';
+import 'services/family_circle_store.dart';
 import 'services/locale_controller.dart';
 import 'services/report_repository.dart';
 import 'theme/app_theme.dart';
@@ -18,6 +19,9 @@ Future<void> main() async {
 
   // Restore the language the user picked last time (defaults to Nepali).
   LocaleController.instance.init();
+
+  // Initialise the local Family Circle and notification state.
+  FamilyCircleStore.instance.init();
 
   runApp(const SurakshyaSanchayaApp());
 }

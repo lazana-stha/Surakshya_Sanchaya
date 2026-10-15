@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../l10n/app_strings.dart';
@@ -14,11 +13,7 @@ class ReportScreen extends StatefulWidget {
   final DisasterType disaster;
   final ReportStatus status;
 
-  const ReportScreen({
-    super.key,
-    required this.disaster,
-    required this.status,
-  });
+  const ReportScreen({super.key, required this.disaster, required this.status});
 
   @override
   State<ReportScreen> createState() => _ReportScreenState();
@@ -29,6 +24,7 @@ class _ReportScreenState extends State<ReportScreen>
   final nameController = TextEditingController();
   final descriptionController = TextEditingController();
   final ImagePicker imagePicker = ImagePicker();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   double? latitude;
   double? longitude;
@@ -143,9 +139,7 @@ class _ReportScreenState extends State<ReportScreen>
       case LocationStatus.lastKnown:
         return '${s.lastKnownLocation}: $coords';
       case LocationStatus.serviceDisabled:
-        return position != null
-            ? '${s.lastKnownLocation}: $coords'
-            : s.gpsOff;
+        return position != null ? '${s.lastKnownLocation}: $coords' : s.gpsOff;
       case LocationStatus.permissionDenied:
         return position != null
             ? '${s.lastKnownLocation}: $coords'
@@ -182,9 +176,9 @@ class _ReportScreenState extends State<ReportScreen>
       if (!mounted) return;
 
       if (photos.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(s.photosAdded(photos.length))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(s.photosAdded(photos.length))));
       }
     } catch (error, stackTrace) {
       debugPrint('Photo picker error: $error');
@@ -192,9 +186,8 @@ class _ReportScreenState extends State<ReportScreen>
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(s.photoAddError(error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.photoAddError(error))));
     } finally {
       if (mounted) {
         setState(() => pickingPhotos = false);
@@ -216,15 +209,17 @@ class _ReportScreenState extends State<ReportScreen>
       debugPrint('Photo deletion error: $error');
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(s.photoRemoveError(error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.photoRemoveError(error))));
     }
   }
 
   Future<void> submitReport() async {
     if (saving) return;
     final s = AppStrings.of(context);
+
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
 
     setState(() => saving = true);
 
@@ -247,17 +242,15 @@ class _ReportScreenState extends State<ReportScreen>
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(s.reportSaved)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.reportSaved)));
 
       Navigator.popUntil(context, (route) => route.isFirst);
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(s.reportSaveError(error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.reportSaveError(error))));
     } finally {
       if (mounted) {
         setState(() => saving = false);
@@ -276,136 +269,156 @@ class _ReportScreenState extends State<ReportScreen>
         foregroundColor: Colors.white,
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              '${s.disasterLabel}: ${s.disasterName(widget.disaster)}',
-              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${s.statusLabel}: ${s.statusName(widget.status)}',
-              style: const TextStyle(fontSize: 17),
-            ),
-            const SizedBox(height: 22),
-            TextField(
-              controller: nameController,
-              decoration: InputDecoration(
-                labelText: s.yourName,
-                border: const OutlineInputBorder(),
-                prefixIcon: const Icon(Icons.person),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.location_on, color: AppTheme.green),
-                title: Text(s.yourLocation),
-                subtitle: Text(locationMessage ?? s.locationUnknown),
-                trailing: locating
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : IconButton(
-                        icon: const Icon(Icons.refresh),
-                        onPressed: getLocation,
-                      ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              s.attachPhotos,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: pickingPhotos ? null : pickPhotos,
-              icon: pickingPhotos
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.add_a_photo),
-              label: Text(
-                pickingPhotos
-                    ? s.addingPhotos
-                    : s.addPhotos(attachedPhotoPaths.length),
-              ),
-            ),
-            if (attachedPhotoPaths.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: attachedPhotoPaths.map((id) {
-                  final bytes = photoBytes[id];
-
-                  return Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: bytes == null
-                            ? Container(
-                                width: 100,
-                                height: 100,
-                                color: Colors.grey.shade200,
-                                child: const Icon(Icons.broken_image),
-                              )
-                            : Image.memory(
-                                bytes,
-                                width: 100,
-                                height: 100,
-                                fit: BoxFit.cover,
-                              ),
-                      ),
-                      Positioned(
-                        right: 0,
-                        top: 0,
-                        child: IconButton(
-                          onPressed: () => removePhoto(id),
-                          icon: const Icon(Icons.cancel, color: Colors.red),
-                        ),
-                      ),
-                    ],
-                  );
-                }).toList(),
-              ),
-            ],
-            const SizedBox(height: 18),
-            TextField(
-              controller: descriptionController,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: s.additionalDetails,
-                hintText: s.describeHint,
-                border: const OutlineInputBorder(),
-                alignLabelWithHint: true,
-              ),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              height: 58,
-              child: ElevatedButton.icon(
-                onPressed: saving ? null : submitReport,
-                icon: const Icon(Icons.send),
-                label: Text(saving ? s.saving : s.submitReport),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.green,
-                  foregroundColor: Colors.white,
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(
+                '${s.disasterLabel}: ${s.disasterName(widget.disaster)}',
+                style: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              s.offlineNote,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                '${s.statusLabel}: ${s.statusName(widget.status)}',
+                style: const TextStyle(fontSize: 17),
+              ),
+              const SizedBox(height: 22),
+              TextFormField(
+                controller: nameController,
+                inputFormatters: [LengthLimitingTextInputFormatter(60)],
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: s.yourName,
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.person),
+                ),
+                validator: (value) => (value == null || value.trim().isEmpty)
+                    ? s.nameRequired
+                    : null,
+              ),
+              const SizedBox(height: 18),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.location_on, color: AppTheme.green),
+                  title: Text(s.yourLocation),
+                  subtitle: Text(locationMessage ?? s.locationUnknown),
+                  trailing: locating
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : IconButton(
+                          icon: const Icon(Icons.refresh),
+                          onPressed: getLocation,
+                        ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                s.locationOptionalHint,
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                s.attachPhotos,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: pickingPhotos ? null : pickPhotos,
+                icon: pickingPhotos
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.add_a_photo),
+                label: Text(
+                  pickingPhotos
+                      ? s.addingPhotos
+                      : s.addPhotos(attachedPhotoPaths.length),
+                ),
+              ),
+              if (attachedPhotoPaths.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: attachedPhotoPaths.map((id) {
+                    final bytes = photoBytes[id];
+
+                    return Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: bytes == null
+                              ? Container(
+                                  width: 100,
+                                  height: 100,
+                                  color: Colors.grey.shade200,
+                                  child: const Icon(Icons.broken_image),
+                                )
+                              : Image.memory(
+                                  bytes,
+                                  width: 100,
+                                  height: 100,
+                                  fit: BoxFit.cover,
+                                ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          top: 0,
+                          child: IconButton(
+                            onPressed: () => removePhoto(id),
+                            icon: const Icon(Icons.cancel, color: Colors.red),
+                          ),
+                        ),
+                      ],
+                    );
+                  }).toList(),
+                ),
+              ],
+              const SizedBox(height: 18),
+              TextFormField(
+                controller: descriptionController,
+                maxLines: 4,
+                maxLength: 500,
+                decoration: InputDecoration(
+                  labelText: s.additionalDetails,
+                  hintText: s.describeHint,
+                  border: const OutlineInputBorder(),
+                  alignLabelWithHint: true,
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                height: 58,
+                child: ElevatedButton.icon(
+                  onPressed: saving ? null : submitReport,
+                  icon: const Icon(Icons.send),
+                  label: Text(saving ? s.saving : s.submitReport),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.green,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                s.offlineNote,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13),
+              ),
+            ],
+          ),
         ),
       ),
     );

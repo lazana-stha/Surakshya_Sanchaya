@@ -22,8 +22,10 @@ class LocaleController extends ChangeNotifier {
   /// Reads the saved language from local storage. Call once at startup, after
   /// the Hive boxes are open.
   void init() {
-    final saved =
-        ReportRepository.settings.get(_storageKey, defaultValue: 'ne') as String;
+    final saved = ReportRepository.settings.get(
+      _storageKey,
+      defaultValue: 'ne',
+    ) as String;
     _locale = Locale(saved == 'en' ? 'en' : 'ne');
   }
 

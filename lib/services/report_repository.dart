@@ -1,5 +1,7 @@
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 
+import '../models/report_record.dart';
+
 /// Single access point for emergency reports that are stored locally.
 ///
 /// Reports live in a Hive box. Hive writes every change straight to the
@@ -32,15 +34,33 @@ class ReportRepository {
   /// Raw settings box.
   static Box get settings => Hive.box(settingsBoxName);
 
-  /// Report keys, newest first. Used by the report list screen.
-  static List<dynamic> get keysNewestFirst =>
-      reports.keys.toList().reversed.toList();
+  /// Loads every stored report, newest first.
+  ///
+  /// Records that are missing or stored in an unexpected shape are skipped
+  /// instead of throwing, so one damaged entry can never hide the rest of the
+  /// history or crash the list.
+  static List<ReportRecord> get records {
+    final result = <ReportRecord>[];
+    for (final key in reports.keys.toList().reversed) {
+      final record = ReportRecord.fromRaw(key, reports.get(key));
+      if (record != null) result.add(record);
+    }
+    return result;
+  }
 
-  /// Returns a report as a plain map, or null if it no longer exists.
+  /// Returns a single report as a safe [ReportRecord], or null when it is
+  /// missing or malformed.
+  static ReportRecord? record(dynamic key) =>
+      ReportRecord.fromRaw(key, reports.get(key));
+
+  /// Returns a report as a plain map, or null if it no longer exists or is
+  /// stored in an unexpected shape.
   static Map<String, dynamic>? report(dynamic key) {
     final raw = reports.get(key);
-    if (raw == null) return null;
-    return Map<String, dynamic>.from(raw as Map);
+    if (raw is! Map) return null;
+    return raw.map<String, dynamic>(
+      (dynamic k, dynamic v) => MapEntry('$k', v),
+    );
   }
 
   /// Persists a new report immediately.

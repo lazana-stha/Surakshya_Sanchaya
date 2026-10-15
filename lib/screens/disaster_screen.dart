@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../l10n/app_strings.dart';
 import '../models/report_types.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_brand.dart';
 import '../widgets/language_menu_button.dart';
+import '../widgets/notification_bell_button.dart';
+import 'family_circle_screen.dart';
 import 'report_list_screen.dart';
 import 'status_screen.dart';
 
@@ -18,22 +21,18 @@ class DisasterScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppTheme.green,
         foregroundColor: Colors.white,
-        title: Text(
-          s.appTitle,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: const AppBrand(),
         centerTitle: true,
         actions: [
           const LanguageMenuButton(),
+          const NotificationBellButton(),
           IconButton(
             tooltip: s.reportsTooltip,
             icon: const Icon(Icons.list_alt),
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => const ReportsListScreen(),
-                ),
+                MaterialPageRoute(builder: (_) => const ReportsListScreen()),
               );
             },
           ),
@@ -46,7 +45,41 @@ class DisasterScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Text(
                 s.homePrompt,
-                style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 23,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const FamilyCircleScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.groups),
+                  label: Text(s.familyCircle),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppTheme.green,
+                    side: const BorderSide(color: AppTheme.green, width: 1.5),
+                    textStyle: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
               ),
             ),
             Expanded(

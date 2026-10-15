@@ -25,7 +25,8 @@ class AppStrings {
   String get notAvailable => _('उपलब्ध छैन', 'Not available');
 
   // Home
-  String get homePrompt => _('कस्तो विपद् परेको छ?', 'What disaster has occurred?');
+  String get homePrompt =>
+      _('कस्तो विपद् परेको छ?', 'What disaster has occurred?');
 
   // Disaster names
   String disasterName(DisasterType type) {
@@ -63,14 +64,22 @@ class AppStrings {
   String get locating => _('स्थान पत्ता लगाउँदै...', 'Detecting location...');
   String get locationFailed =>
       _('स्थान पत्ता लगाउन सकिएन।', 'Could not detect location.');
-  String get gpsOff =>
-      _('GPS बन्द छ। सेटिङमा गएर खोल्नुहोस्।', 'GPS is off. Turn it on in settings.');
+  String get gpsOff => _(
+    'GPS बन्द छ। सेटिङमा गएर खोल्नुहोस्।',
+    'GPS is off. Turn it on in settings.',
+  );
   String get permissionDenied =>
       _('स्थान अनुमति दिइएको छैन।', 'Location permission not granted.');
   String get disasterLabel => _('विपद्', 'Disaster');
   String get statusLabel => _('अवस्था', 'Status');
   String get yourName => _('तपाईंको नाम', 'Your name');
+  String get nameRequired =>
+      _('कृपया तपाईंको नाम लेख्नुहोस्।', 'Please enter your name.');
   String get yourLocation => _('तपाईंको स्थान (GPS)', 'Your location (GPS)');
+  String get locationOptionalHint => _(
+    'स्थान वैकल्पिक हो। स्थान पत्ता लागेन भने पनि रिपोर्ट पठाउन सकिन्छ।',
+    'Location is optional. You can submit the report even if it cannot be detected.',
+  );
   String get attachPhotos => _('फोटो संलग्न गर्नुहोस्', 'Attach photos');
   String get addingPhotos => _('फोटो थप्दै...', 'Adding photos...');
   String addPhotos(int count) =>
@@ -82,9 +91,9 @@ class AppStrings {
   String get saving => _('सुरक्षित गर्दै...', 'Saving...');
   String get submitReport => _('रिपोर्ट पठाउनुहोस्', 'Submit report');
   String get offlineNote => _(
-        'नोट: अहिले रिपोर्ट यस उपकरणमा मात्र सुरक्षित हुन्छ। इन्टरनेट वा अफलाइन सञ्चारमार्फत पठाउने सुविधा पछि थपिनेछ।',
-        'Note: For now reports are saved only on this device. Sending over the internet or offline communication will be added later.',
-      );
+    'नोट: अहिले रिपोर्ट यस उपकरणमा मात्र सुरक्षित हुन्छ। इन्टरनेट वा अफलाइन सञ्चारमार्फत पठाउने सुविधा पछि थपिनेछ।',
+    'Note: For now reports are saved only on this device. Sending over the internet or offline communication will be added later.',
+  );
   String photosAdded(int count) =>
       _('$count वटा फोटो थपियो।', '$count photo(s) added.');
   String photoAddError(Object error) =>
@@ -99,9 +108,9 @@ class AppStrings {
   // Location handling
   String get locationOffTitle => _('स्थान बन्द छ', 'Location is off');
   String get locationOffBody => _(
-        'स्थान सेवा बन्द छ। रिपोर्टमा तपाईंको स्थान समावेश गर्न कृपया यसलाई खोल्नुहोस्।',
-        'Location services are off. Please turn them on so your report can include your location.',
-      );
+    'स्थान सेवा बन्द छ। रिपोर्टमा तपाईंको स्थान समावेश गर्न कृपया यसलाई खोल्नुहोस्।',
+    'Location services are off. Please turn them on so your report can include your location.',
+  );
   String get openSettings => _('सेटिङ खोल्नुहोस्', 'Open settings');
   String get notNow => _('पछि', 'Not now');
   String get lastKnownLocation =>
@@ -114,11 +123,13 @@ class AppStrings {
   // Report detail
   String get deleteReportTitle => _('रिपोर्ट मेट्ने?', 'Delete report?');
   String get deleteReportBody => _(
-        'यो रिपोर्ट र यसका फोटोहरू स्थायी रूपमा हटाइनेछन्।',
-        'This report and its photos will be permanently removed.',
-      );
+    'यो रिपोर्ट र यसका फोटोहरू स्थायी रूपमा हटाइनेछन्।',
+    'This report and its photos will be permanently removed.',
+  );
   String get cancel => _('रद्द गर्नुहोस्', 'Cancel');
   String get delete => _('मेट्नुहोस्', 'Delete');
+  String get deleteError =>
+      _('रिपोर्ट मेट्न सकिएन।', 'Could not delete the report.');
   String get reportNotFound => _('रिपोर्ट फेला परेन।', 'Report not found.');
   String get fieldDisaster => _('प्रकोप', 'Disaster');
   String get fieldName => _('नाम', 'Name');
@@ -130,6 +141,68 @@ class AppStrings {
   String get syncSynced => _('समक्रमित', 'Synced');
   String get photosHeading => _('फोटोहरू', 'Photos');
   String get photoUnavailable => _('फोटो उपलब्ध छैन', 'Photo unavailable');
+
+  // Emergency notifications
+  String get notificationsTitle =>
+      _('आपतकालीन सूचनाहरू', 'Emergency Notifications');
+  String get notificationsTooltip => _('सूचनाहरू', 'Notifications');
+  String unreadNotifications(int count) =>
+      _('नपढिएका सूचनाहरू: $count', '$count unread notification(s)');
+  String get markAllRead =>
+      _('सबैलाई पढिएको चिन्ह लगाउनुहोस्', 'Mark all as read');
+  String get clearNotifications =>
+      _('सबै सूचनाहरू हटाउनुहोस्', 'Clear all notifications');
+  String get notificationsEmpty => _(
+    'अहिले कुनै आपतकालीन सूचना छैन।',
+    'No emergency notifications right now.',
+  );
+  String get notificationsEmptyHint => _(
+    'आपत्कालीन रिपोर्ट र विपद् सम्बन्धी सूचनाहरू यहाँ देखिनेछन्।',
+    'Emergency reports and disaster alerts will appear here.',
+  );
+  String get notificationsSampleNote => _(
+    'नमुना डेटा: यी सबै सूचनाहरू काल्पनिक डेमो सूचनाहरू हुन्।',
+    'Sample data: all of these notifications are fictional demo notifications.',
+  );
+
+  // Family Circle
+  String get familyCircle => _('पारिवारिक चक्र', 'Family Circle');
+  String get familyCircleIntro => _(
+    'यहाँ आपत्कालीन रिपोर्टहरू मात्र देखिन्छन्। रिपोर्ट हेरेपछि मात्र तपाईं चाहेमा पारिवारिक चक्रसँग साट्न सक्नुहुन्छ।',
+    'Only emergency reports appear here. You can share one with your Family Circle only after reviewing it, and only if you choose to.',
+  );
+  String get familyCircleSampleNote => _(
+    'नमुना डेटा: यी सबै रिपोर्टहरू काल्पनिक डेमो रिपोर्टहरू हुन्, वास्तविक रिपोर्टहरू होइनन्।',
+    'Sample data: all of these reports are fictional demo reports, not real reports.',
+  );
+  String get noFamilyReports => _(
+    'साट्नका लागि कुनै आपत्कालीन रिपोर्ट छैन।',
+    'No emergency reports available to share.',
+  );
+  String get shareQuestion => _(
+    'के तपाईं यो आपत्कालीन रिपोर्ट आफ्नो पारिवारिक चक्रसँग साट्न चाहनुहुन्छ?',
+    'Do you want to share this emergency report with your Family Circle?',
+  );
+  String get shareWithFamily =>
+      _('पारिवारिक चक्रसँग साट्नुहोस्', 'Share with Family Circle');
+  String get shareStateShared => _('साटिएको', 'Selected');
+  String get shareSuccessTitle =>
+      _('रिपोर्ट साट्नका लागि चयन गरियो', 'Report selected for sharing');
+  String get shareSuccessBody => _(
+    'यो आपत्कालीन रिपोर्ट पारिवारिक चक्रसँग साट्नका लागि चयन गरियो।',
+    'This emergency report has been selected to be shared with your Family Circle.',
+  );
+  String get shareSimulatedNote => _(
+    'डेमो नोट: यो केवल स्थानीय सिमुलेशन हो। कुनै पारिवारिक सदस्य वा उपकरणलाई वास्तवमा रिपोर्ट पठाइएको छैन।',
+    'Demo note: this is only a local simulation. No family member or device has actually received the report.',
+  );
+  String get shareAlreadySelected => _(
+    'यो रिपोर्ट पहिले नै पारिवारिक चक्रसँग साट्नका लागि चयन गरिसकेको छ। दोहोर्‍याइएको छैन।',
+    'This report was already selected for sharing with your Family Circle. It was not shared again.',
+  );
+  String get backToFamilyCircle =>
+      _('पारिवारिक चक्रमा फर्कनुहोस्', 'Back to Family Circle');
+  String get sampleDataLabel => _('नमुना डेटा', 'Sample data');
 
   // Language menu
   String get languageTooltip => _('भाषा', 'Language');
