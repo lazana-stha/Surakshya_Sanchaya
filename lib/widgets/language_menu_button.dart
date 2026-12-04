@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../l10n/app_strings.dart';
 import '../services/locale_controller.dart';
@@ -10,21 +10,40 @@ class LanguageMenuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
+    final current = LocaleController.instance.languageCode;
 
     return PopupMenuButton<String>(
       tooltip: s.languageTooltip,
-      icon: const Icon(Icons.language),
+      icon: const Icon(Icons.language_rounded),
       onSelected: LocaleController.instance.setLanguage,
       itemBuilder: (context) => [
-        CheckedPopupMenuItem<String>(
+        PopupMenuItem<String>(
           value: 'ne',
-          checked: LocaleController.instance.languageCode == 'ne',
-          child: Text(s.languageNepali),
+          child: Row(
+            children: [
+              Icon(
+                current == 'ne' ? Icons.radio_button_checked : Icons.radio_button_off,
+                size: 18,
+                color: current == 'ne' ? Theme.of(context).colorScheme.primary : null,
+              ),
+              const SizedBox(width: 10),
+              Text(s.languageNepali),
+            ],
+          ),
         ),
-        CheckedPopupMenuItem<String>(
+        PopupMenuItem<String>(
           value: 'en',
-          checked: LocaleController.instance.languageCode == 'en',
-          child: Text(s.languageEnglish),
+          child: Row(
+            children: [
+              Icon(
+                current == 'en' ? Icons.radio_button_checked : Icons.radio_button_off,
+                size: 18,
+                color: current == 'en' ? Theme.of(context).colorScheme.primary : null,
+              ),
+              const SizedBox(width: 10),
+              Text(s.languageEnglish),
+            ],
+          ),
         ),
       ],
     );

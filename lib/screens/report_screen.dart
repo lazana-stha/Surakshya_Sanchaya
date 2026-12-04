@@ -7,6 +7,7 @@ import '../models/report_types.dart';
 import '../services/location_service.dart';
 import '../services/photo_storage.dart';
 import '../services/report_repository.dart';
+import '../services/reports_api.dart';
 import '../theme/app_theme.dart';
 
 class ReportScreen extends StatefulWidget {
@@ -24,6 +25,7 @@ class _ReportScreenState extends State<ReportScreen>
   final nameController = TextEditingController();
   final descriptionController = TextEditingController();
   final ImagePicker imagePicker = ImagePicker();
+  final ReportsApi _reportsApi = ReportsApi();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   double? latitude;
@@ -53,6 +55,7 @@ class _ReportScreenState extends State<ReportScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _reportsApi.close();
     nameController.dispose();
     descriptionController.dispose();
     super.dispose();
@@ -228,7 +231,7 @@ class _ReportScreenState extends State<ReportScreen>
 
       await ReportRepository.settings.put('name', name);
 
-      await ReportRepository.addReport({
+      final report = <String, dynamic>{
         'type': widget.disaster.name,
         'status': widget.status.name,
         'name': name,
@@ -238,12 +241,28 @@ class _ReportScreenState extends State<ReportScreen>
         'photoPaths': List<String>.from(attachedPhotoPaths),
         'createdAt': DateTime.now().toIso8601String(),
         'syncStatus': 'pending',
-      });
+      };
+
+      // Offline-first: store the report on the device first. The online
+      // submission below is best-effort and never blocks local saving.
+      final key = await ReportRepository.addReport(report);
+
+      final result = await _reportsApi.submitReport(report);
+      if (result.success) {
+        await ReportRepository.setSyncStatus(key, 'synced');
+      } else {
+        debugPrint('Report submit failed: ${result.error}');
+      }
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.reportSaved)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.success ? s.reportSavedOnline : s.reportSavedOffline,
+          ),
+        ),
+      );
 
       Navigator.popUntil(context, (route) => route.isFirst);
     } catch (error) {
@@ -317,11 +336,6 @@ class _ReportScreenState extends State<ReportScreen>
                           onPressed: getLocation,
                         ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                s.locationOptionalHint,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
               ),
               const SizedBox(height: 18),
               Text(
@@ -410,12 +424,6 @@ class _ReportScreenState extends State<ReportScreen>
                     foregroundColor: Colors.white,
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                s.offlineNote,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13),
               ),
             ],
           ),

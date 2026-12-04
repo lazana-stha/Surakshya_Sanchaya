@@ -67,6 +67,19 @@ class ReportRepository {
   static Future<dynamic> addReport(Map<String, dynamic> report) =>
       reports.add(report);
 
+  /// Updates only the `syncStatus` of a stored report, leaving every other
+  /// field untouched. Used after an online submission succeeds or fails.
+  static Future<void> setSyncStatus(dynamic key, String syncStatus) async {
+    final raw = reports.get(key);
+    if (raw is! Map) return;
+
+    final updated = raw.map<String, dynamic>(
+      (dynamic k, dynamic v) => MapEntry('$k', v),
+    );
+    updated['syncStatus'] = syncStatus;
+    await reports.put(key, updated);
+  }
+
   /// Removes a report from local storage.
   static Future<void> deleteReport(dynamic key) => reports.delete(key);
 }

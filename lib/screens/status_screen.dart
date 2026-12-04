@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../l10n/app_strings.dart';
 import '../models/report_types.dart';
@@ -15,36 +15,35 @@ class StatusScreen extends StatelessWidget {
     final s = AppStrings.of(context);
 
     return Scaffold(
+      appBar: AppBar(
+        title: Text(s.disasterName(disaster)),
+        backgroundColor: AppTheme.green,
+        foregroundColor: Colors.white,
+      ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
                 s.disasterName(disaster),
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
-            ),
-            Expanded(
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.green,
-                    foregroundColor: Colors.white,
-                    shape: const RoundedRectangleBorder(),
-                  ),
-                  onPressed: () {
+              const SizedBox(height: 6),
+              Text(
+                s.homePrompt,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppTheme.muted,
+                    ),
+              ),
+              const SizedBox(height: 18),
+              Expanded(
+                child: _StatusAction(
+                  color: AppTheme.green,
+                  icon: Icons.shield_rounded,
+                  label: s.iAmSafe,
+                  onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -55,40 +54,15 @@ class StatusScreen extends StatelessWidget {
                       ),
                     );
                   },
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.shield_rounded, size: 65),
-                      const SizedBox(height: 12),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            s.iAmSafe,
-                            style: const TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Expanded(
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.red,
-                    foregroundColor: Colors.white,
-                    shape: const RoundedRectangleBorder(),
-                  ),
-                  onPressed: () {
+              const SizedBox(height: 14),
+              Expanded(
+                child: _StatusAction(
+                  color: AppTheme.red,
+                  icon: Icons.warning_rounded,
+                  label: s.needEmergencyHelp,
+                  onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -99,31 +73,64 @@ class StatusScreen extends StatelessWidget {
                       ),
                     );
                   },
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.warning_rounded, size: 65),
-                      const SizedBox(height: 12),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            s.needEmergencyHelp,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 25,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusAction extends StatelessWidget {
+  const _StatusAction({
+    required this.color,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final Color color;
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 84,
+                height: 84,
+                decoration: BoxDecoration(
+                  color: Colors.white.withAlpha(28),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 44, color: Colors.white),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -76,10 +76,6 @@ class AppStrings {
   String get nameRequired =>
       _('कृपया तपाईंको नाम लेख्नुहोस्।', 'Please enter your name.');
   String get yourLocation => _('तपाईंको स्थान (GPS)', 'Your location (GPS)');
-  String get locationOptionalHint => _(
-    'स्थान वैकल्पिक हो। स्थान पत्ता लागेन भने पनि रिपोर्ट पठाउन सकिन्छ।',
-    'Location is optional. You can submit the report even if it cannot be detected.',
-  );
   String get attachPhotos => _('फोटो संलग्न गर्नुहोस्', 'Attach photos');
   String get addingPhotos => _('फोटो थप्दै...', 'Adding photos...');
   String addPhotos(int count) =>
@@ -90,10 +86,6 @@ class AppStrings {
       _('के भएको हो लेख्नुहोस्...', 'Describe what happened...');
   String get saving => _('सुरक्षित गर्दै...', 'Saving...');
   String get submitReport => _('रिपोर्ट पठाउनुहोस्', 'Submit report');
-  String get offlineNote => _(
-    'नोट: अहिले रिपोर्ट यस उपकरणमा मात्र सुरक्षित हुन्छ। इन्टरनेट वा अफलाइन सञ्चारमार्फत पठाउने सुविधा पछि थपिनेछ।',
-    'Note: For now reports are saved only on this device. Sending over the internet or offline communication will be added later.',
-  );
   String photosAdded(int count) =>
       _('$count वटा फोटो थपियो।', '$count photo(s) added.');
   String photoAddError(Object error) =>
@@ -102,6 +94,14 @@ class AppStrings {
       _('फोटो हटाउन सकिएन: $error', 'Could not remove photo: $error');
   String get reportSaved =>
       _('रिपोर्ट यस उपकरणमा सुरक्षित गरियो।', 'Report saved on this device.');
+  String get reportSavedOnline => _(
+    'रिपोर्ट सुरक्षित गरी सर्भरमा पठाइयो।',
+    'Report saved and sent to the server.',
+  );
+  String get reportSavedOffline => _(
+    'रिपोर्ट यस उपकरणमा सुरक्षित गरियो, तर सर्भरमा पठाउन सकिएन।',
+    'Report saved on this device, but it could not be sent to the server.',
+  );
   String reportSaveError(Object error) =>
       _('रिपोर्ट सुरक्षित गर्न सकिएन: $error', 'Could not save report: $error');
 
@@ -142,6 +142,27 @@ class AppStrings {
   String get photosHeading => _('फोटोहरू', 'Photos');
   String get photoUnavailable => _('फोटो उपलब्ध छैन', 'Photo unavailable');
 
+  // Server reports (online retrieval)
+  String get serverReportsTitle =>
+      _('सर्भरका रिपोर्टहरू', 'Server Reports');
+  String get serverReportsTooltip =>
+      _('सर्भरका रिपोर्टहरू', 'Server reports');
+  String get serverReportsLoading => _(
+    'सर्भरबाट रिपोर्टहरू लोड गर्दै...',
+    'Loading reports from the server...',
+  );
+  String get serverReportsEmpty =>
+      _('सर्भरमा कुनै रिपोर्ट भेटिएन।', 'No reports found on the server.');
+  String get serverReportsEmptyHint => _(
+    'तपाईंको पहिलो रिपोर्ट सर्भरमा पुगेपछि यहाँ देखिनेछ।',
+    'Once your first report reaches the server, it will appear here.',
+  );
+  String get serverReportsError => _(
+    'सर्भरबाट रिपोर्टहरू लोड गर्न सकिएन।',
+    'Could not load reports from the server.',
+  );
+  String get retry => _('पुनः प्रयास गर्नुहोस्', 'Retry');
+
   // Emergency notifications
   String get notificationsTitle =>
       _('आपतकालीन सूचनाहरू', 'Emergency Notifications');
@@ -160,20 +181,11 @@ class AppStrings {
     'आपत्कालीन रिपोर्ट र विपद् सम्बन्धी सूचनाहरू यहाँ देखिनेछन्।',
     'Emergency reports and disaster alerts will appear here.',
   );
-  String get notificationsSampleNote => _(
-    'नमुना डेटा: यी सबै सूचनाहरू काल्पनिक डेमो सूचनाहरू हुन्।',
-    'Sample data: all of these notifications are fictional demo notifications.',
-  );
-
   // Family Circle
   String get familyCircle => _('पारिवारिक चक्र', 'Family Circle');
   String get familyCircleIntro => _(
     'यहाँ आपत्कालीन रिपोर्टहरू मात्र देखिन्छन्। रिपोर्ट हेरेपछि मात्र तपाईं चाहेमा पारिवारिक चक्रसँग साट्न सक्नुहुन्छ।',
     'Only emergency reports appear here. You can share one with your Family Circle only after reviewing it, and only if you choose to.',
-  );
-  String get familyCircleSampleNote => _(
-    'नमुना डेटा: यी सबै रिपोर्टहरू काल्पनिक डेमो रिपोर्टहरू हुन्, वास्तविक रिपोर्टहरू होइनन्।',
-    'Sample data: all of these reports are fictional demo reports, not real reports.',
   );
   String get noFamilyReports => _(
     'साट्नका लागि कुनै आपत्कालीन रिपोर्ट छैन।',
@@ -208,6 +220,34 @@ class AppStrings {
   String get languageTooltip => _('भाषा', 'Language');
   String get languageNepali => _('नेपाली', 'Nepali');
   String get languageEnglish => _('अंग्रेजी', 'English');
+
+  // Server connection test
+  String get apiTestTitle => _('सर्भर परीक्षण', 'Server test');
+  String get apiTestTooltip => _('सर्भर परीक्षण', 'Server test');
+  String get apiTestIntro => _(
+    'यो पर्दाले एउटा नमुना (काल्पनिक) रिपोर्ट सर्भरमा पठाएर सर्भरले स्वीकार गर्छ कि गर्दैन भनी देखाउँछ।',
+    'This screen sends one sample (fictional) report to the server and shows whether the server accepted it.',
+  );
+  String get apiTestBaseUrlLabel => _('सर्भर ठेगाना', 'Server address');
+  String get apiTestFictionalNote => _(
+    'नोट: यो काल्पनिक परीक्षण रिपोर्ट हो, वास्तविक आपत्कालीन डेटा होइन।',
+    'Note: this is a fictional test report, not real emergency data.',
+  );
+  String get apiTestSend =>
+      _('परीक्षण रिपोर्ट पठाउनुहोस्', 'Send test report');
+  String get apiTestSending => _('पठाउँदै...', 'Sending...');
+  String apiTestAccepted(String reportId) => _(
+    'सर्भरले रिपोर्ट स्वीकार गर्‍यो। रिपोर्ट आईडी: $reportId',
+    'The server accepted the report. Report ID: $reportId',
+  );
+  String apiTestRejected(int statusCode, String message) => _(
+    'सर्भरले रिपोर्ट अस्वीकार गर्‍यो (HTTP $statusCode)। $message',
+    'The server rejected the report (HTTP $statusCode). $message',
+  );
+  String apiTestFailed(String message) => _(
+    'सर्भरमा पुग्न सकिएन। $message',
+    'Could not reach the server. $message',
+  );
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

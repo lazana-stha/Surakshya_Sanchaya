@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+﻿import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -39,10 +39,10 @@ class ReportDetailsView extends StatelessWidget {
           width: 110,
           child: Text(
             label,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
-        Expanded(child: Text(value.isEmpty ? '—' : value)),
+        Expanded(child: Text(value.isEmpty ? '-' : value)),
       ],
     ),
   );
@@ -61,34 +61,43 @@ class ReportDetailsView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (isSample) ...[_SampleDataBadge(s: s), const SizedBox(height: 8)],
-        _row(s.fieldDisaster, typeLabel),
-        _row(s.statusLabel, statusLabel),
-        _row(s.fieldName, record.name),
-        _row(s.fieldDescription, record.description),
-        _row(
-          s.fieldLocation,
-          record.hasLocation
-              ? '${record.latitude}, ${record.longitude}'
-              : s.notAvailable,
+        if (isSample) ...[_SampleDataBadge(s: s), const SizedBox(height: 10)],
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                _row(s.fieldDisaster, typeLabel),
+                _row(s.statusLabel, statusLabel),
+                _row(s.fieldName, record.name),
+                _row(s.fieldDescription, record.description),
+                _row(
+                  s.fieldLocation,
+                  record.hasLocation
+                      ? '${record.latitude}, ${record.longitude}'
+                      : s.notAvailable,
+                ),
+                _row(s.fieldTime, formatReportTime(record.createdAt)),
+                if (!isSample)
+                  _row(s.fieldSync, record.isSynced ? s.syncSynced : s.syncPending),
+              ],
+            ),
+          ),
         ),
-        _row(s.fieldTime, formatReportTime(record.createdAt)),
-        if (!isSample)
-          _row(s.fieldSync, record.isSynced ? s.syncSynced : s.syncPending),
         if (imageAsset != null) ...[
           const SizedBox(height: 16),
           Text(
             s.photosHeading,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(14),
             child: Image.asset(
               imageAsset!,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => Container(
-                height: 160,
+                height: 180,
                 color: Colors.grey.shade200,
                 child: const Icon(Icons.broken_image),
               ),
@@ -98,7 +107,7 @@ class ReportDetailsView extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             s.photosHeading,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           for (final id in record.photoIds) _StoredPhotoTile(photoId: id),
@@ -117,9 +126,9 @@ class _SampleDataBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppTheme.green.withAlpha(26),
+        color: AppTheme.green.withAlpha(22),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppTheme.green.withAlpha(90)),
       ),
@@ -132,7 +141,7 @@ class _SampleDataBadge extends StatelessWidget {
             s.sampleDataLabel,
             style: const TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
               color: AppTheme.green,
             ),
           ),
@@ -166,19 +175,21 @@ class _StoredPhotoTileState extends State<_StoredPhotoTile> {
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) {
             return const SizedBox(
-              height: 200,
+              height: 180,
               child: Center(child: CircularProgressIndicator()),
             );
           }
           final bytes = snap.data;
           if (bytes == null) {
-            return SizedBox(
-              height: 80,
-              child: Center(child: Text(s.photoUnavailable)),
+            return Card(
+              child: SizedBox(
+                height: 80,
+                child: Center(child: Text(s.photoUnavailable)),
+              ),
             );
           }
           return ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(14),
             child: Image.memory(bytes, fit: BoxFit.cover),
           );
         },

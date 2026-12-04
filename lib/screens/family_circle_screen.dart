@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../formats/report_time.dart';
 import '../l10n/app_strings.dart';
@@ -13,7 +13,7 @@ import 'family_report_preview_screen.dart';
 /// share with their family.
 ///
 /// This is deliberately not a messaging screen. There are no chat contacts,
-/// conversation previews or message bubbles here — only emergency reports.
+/// conversation previews or message bubbles here -- only emergency reports.
 /// Tapping a report opens its preview, where sharing is an explicit decision.
 class FamilyCircleScreen extends StatelessWidget {
   const FamilyCircleScreen({super.key});
@@ -48,42 +48,26 @@ class FamilyCircleScreen extends StatelessWidget {
                 return ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 8),
-                      child: Text(
-                        s.familyCircleIntro,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.grey.shade700,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.amber.shade50,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.amber.shade400),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            size: 18,
-                            color: Colors.amber.shade800,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              s.familyCircleSampleNote,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: Colors.grey.shade800,
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.info_outline, color: AppTheme.green),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                s.familyCircleIntro,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.grey.shade700,
+                                  height: 1.35,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -172,12 +156,13 @@ class _FamilyReportCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: Text(
                             '$typeLabel • $statusLabel',
                             style: const TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 15,
                             ),
                           ),
@@ -213,7 +198,7 @@ class _FamilyReportCard extends StatelessWidget {
                         ),
                         _Meta(icon: Icons.schedule, label: dateLabel),
                         if (report.hasImage)
-                          const _Meta(icon: Icons.photo_outlined, label: ''),
+                          const _Meta(icon: Icons.photo_outlined, label: 'Photo'),
                       ],
                     ),
                   ],
@@ -235,10 +220,10 @@ class _Thumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const size = 68.0;
+    const size = 72.0;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: SizedBox(
         width: size,
         height: size,
@@ -268,22 +253,22 @@ class _SharedChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppTheme.green.withAlpha(30),
+        color: AppTheme.green.withAlpha(24),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.green.withAlpha(120)),
+        border: Border.all(color: AppTheme.green.withAlpha(100)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.check, size: 14, color: AppTheme.green),
+          const Icon(Icons.check_circle, size: 14, color: AppTheme.green),
           const SizedBox(width: 4),
           Text(
             label,
             style: const TextStyle(
               fontSize: 11.5,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
               color: AppTheme.green,
             ),
           ),

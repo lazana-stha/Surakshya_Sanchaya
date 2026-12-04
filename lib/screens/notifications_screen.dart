@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../l10n/app_strings.dart';
 import '../models/emergency_notification.dart';
@@ -126,8 +126,6 @@ class NotificationsScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(12),
             children: [
-              _SampleNoteBanner(text: s.notificationsSampleNote),
-              const SizedBox(height: 10),
               for (final item in items) ...[
                 _NotificationTile(
                   notification: item.notification,
@@ -141,38 +139,6 @@ class NotificationsScreen extends StatelessWidget {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-/// Amber note that makes it clear the list contains sample notifications.
-class _SampleNoteBanner extends StatelessWidget {
-  const _SampleNoteBanner({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.amber.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.amber.shade400),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline, size: 18, color: Colors.amber.shade800),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(fontSize: 12.5, color: Colors.grey.shade800),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -208,9 +174,14 @@ class _NotificationTile extends StatelessWidget {
       margin: EdgeInsets.zero,
       color: unread ? AppTheme.green.withAlpha(18) : null,
       child: ListTile(
-        leading: Icon(
-          record.isSafe ? Icons.shield_rounded : Icons.warning_rounded,
-          color: record.isSafe ? AppTheme.green : Colors.red,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        leading: CircleAvatar(
+          backgroundColor: (record.isSafe ? AppTheme.green : AppTheme.red)
+              .withAlpha(28),
+          child: Icon(
+            record.isSafe ? Icons.shield_rounded : Icons.warning_rounded,
+            color: record.isSafe ? AppTheme.green : AppTheme.red,
+          ),
         ),
         title: Row(
           children: [
@@ -218,8 +189,8 @@ class _NotificationTile extends StatelessWidget {
               child: Text(
                 '$typeLabel • $statusLabel',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: unread ? AppTheme.green : null,
+                  fontWeight: FontWeight.w700,
+                  color: unread ? AppTheme.greenDark : null,
                 ),
               ),
             ),
@@ -228,26 +199,29 @@ class _NotificationTile extends StatelessWidget {
                 width: 10,
                 height: 10,
                 decoration: const BoxDecoration(
-                  color: Colors.red,
+                  color: AppTheme.red,
                   shape: BoxShape.circle,
                 ),
               ),
           ],
         ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              record.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              formatReportTime(notification.createdAt),
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-            ),
-          ],
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                record.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                formatReportTime(notification.createdAt),
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              ),
+            ],
+          ),
         ),
         trailing: Icon(Icons.chevron_right, color: Colors.grey.shade400),
         onTap: onTap,

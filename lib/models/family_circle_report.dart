@@ -78,7 +78,7 @@ class FamilyCircleReport {
       id: 'family_sample_flood',
       type: DisasterType.flood,
       status: ReportStatus.emergency,
-      name: 'सीता तामाङ',
+      name: 'John Doe',
       descriptionNe:
           'सुनकोशी नदी उफ्रिएर तल्लो टोलका १२ घरहरू पानीमा डुबेका छन्। '
           'बुढाबुढी र बालबालिका बचाउन आपत्कालीन सहायता चाहिन्छ।',
@@ -95,7 +95,7 @@ class FamilyCircleReport {
       id: 'family_sample_landslide',
       type: DisasterType.landslide,
       status: ReportStatus.emergency,
-      name: 'रामबहादुर थापा',
+      name: 'Jane Smith',
       descriptionNe:
           'पृथ्वी मार्गको चिह्रित ठाउँमा पहिरो परेको छ। मार्ग '
           'अवरुद्ध छ र तीन गाडीहरू फसेका छन्।',
@@ -110,7 +110,7 @@ class FamilyCircleReport {
       id: 'family_sample_earthquake',
       type: DisasterType.earthquake,
       status: ReportStatus.safe,
-      name: 'अनिता गुरुङ',
+      name: 'Michael Brown',
       descriptionNe:
           'भूकम्पपछि घरको भित्तामा सानो दरार भयो। परिवारका सबै '
           'सदस्य सुरक्षित छन् र बाहिर बस्दैछौँ।',
@@ -126,7 +126,7 @@ class FamilyCircleReport {
       id: 'family_sample_fire',
       type: DisasterType.fire,
       status: ReportStatus.emergency,
-      name: 'बिनोद के.सी.',
+      name: 'Emily Davis',
       descriptionNe:
           'स्थानीय बजारको पसलमा आगलागी भएको छ। धुवाँ कारण '
           'आसपासका घरहरू खाली गराइएको छ।',
