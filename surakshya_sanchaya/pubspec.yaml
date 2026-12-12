@@ -1,0 +1,41 @@
+﻿name: surakshya_sanchaya
+description: "A new Flutter project."
+publish_to: "none"
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  hive_ce_flutter: ^2.4.0
+  geolocator: ^14.1.1
+  image_picker: ^1.2.4
+  path_provider: ^2.1.6
+  idb_shim: ^2.9.11
+  flutter_svg: ^2.0.10
+  http: ^1.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/disasters/
+    - assets/logo/
+
+  fonts:
+    - family: NotoSansDevanagari
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari-Regular.ttf
