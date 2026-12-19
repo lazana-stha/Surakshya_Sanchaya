@@ -178,6 +178,35 @@ test('authentication, family circle and preserved report/upload flows', async (t
         .send({});
       assert.equal(acceptB.status, 200, JSON.stringify(acceptB.body));
       assert.equal(acceptB.body.familyCircleCompleted, true);
+      assert.equal(acceptB.body.recipientFamilyCircleCompleted, true);
+      assert.equal(acceptB.body.recipientUserId, userB.user.id);
+
+      const circleB = await request(app)
+        .get('/api/family-circle')
+        .set(bearer(tokensB.accessToken));
+      assert.equal(circleB.status, 200);
+      assert.equal(circleB.body.count, 1);
+      assert.equal(circleB.body.familyCircleCompleted, true);
+      assert.ok(
+        circleB.body.members.some((member) => member.userId === userA.user.id),
+      );
+
+      const statusB = await request(app)
+        .get('/api/family-circle/status')
+        .set(bearer(tokensB.accessToken));
+      assert.equal(statusB.body.familyCircleCompleted, true);
+      assert.equal(statusB.body.acceptedContacts, 1);
+
+      const meB = await request(app)
+        .get('/api/auth/me')
+        .set(bearer(tokensB.accessToken));
+      assert.equal(meB.body.user.familyCircleCompleted, true);
+
+      const secondAccept = await request(app)
+        .post(`/api/family-circle/invitations/${inviteB.body.invitation.id}/accept`)
+        .set(bearer(tokensB.accessToken))
+        .send({});
+      assert.equal(secondAccept.status, 409);
 
       const meA = await request(app)
         .get('/api/auth/me')
@@ -196,6 +225,12 @@ test('authentication, family circle and preserved report/upload flows', async (t
         .set(bearer(tokensA.accessToken))
         .send({ email: userB.user.email });
       assert.equal(duplicateMember.status, 409);
+
+      const reverseDuplicate = await request(app)
+        .post('/api/family-circle/invitations')
+        .set(bearer(tokensB.accessToken))
+        .send({ email: userA.user.email });
+      assert.equal(reverseDuplicate.status, 409);
 
       const selfInvite = await request(app)
         .post('/api/family-circle/invitations')
@@ -226,6 +261,28 @@ test('authentication, family circle and preserved report/upload flows', async (t
         .send({});
       assert.equal(rejectC.status, 200);
       assert.equal(rejectC.body.invitation.status, 'rejected');
+
+      const circleC = await request(app)
+        .get('/api/family-circle')
+        .set(bearer(userC.accessToken));
+      assert.equal(circleC.status, 200);
+      assert.equal(circleC.body.count, 0);
+      assert.equal(circleC.body.familyCircleCompleted, false);
+
+      const statusC = await request(app)
+        .get('/api/family-circle/status')
+        .set(bearer(userC.accessToken));
+      assert.equal(statusC.body.familyCircleCompleted, false);
+
+      const aCircleAfterReject = await request(app)
+        .get('/api/family-circle')
+        .set(bearer(tokensA.accessToken));
+      assert.equal(aCircleAfterReject.body.count, 1);
+      assert.ok(
+        !aCircleAfterReject.body.members.some(
+          (member) => member.userId === userC.user.id,
+        ),
+      );
 
       const unauthorizedAccept = await request(app)
         .post(`/api/family-circle/invitations/${inviteC.body.invitation.id}/accept`)
@@ -270,6 +327,23 @@ test('authentication, family circle and preserved report/upload flows', async (t
         .set(bearer(userE.accessToken))
         .send({ code: invite_by_phone.body.code });
       assert.equal(acceptByCode.status, 200, JSON.stringify(acceptByCode.body));
+      assert.equal(acceptByCode.body.recipientFamilyCircleCompleted, true);
+      assert.equal(acceptByCode.body.recipientUserId, userE.user.id);
+
+      const circleE = await request(app)
+        .get('/api/family-circle')
+        .set(bearer(userE.accessToken));
+      assert.equal(circleE.status, 200);
+      assert.equal(circleE.body.count, 1);
+      assert.equal(circleE.body.familyCircleCompleted, true);
+      assert.ok(
+        circleE.body.members.some((member) => member.userId === userA.user.id),
+      );
+
+      const statusE = await request(app)
+        .get('/api/family-circle/status')
+        .set(bearer(userE.accessToken));
+      assert.equal(statusE.body.familyCircleCompleted, true);
 
       const circle = await request(app)
         .get('/api/family-circle')
@@ -290,12 +364,47 @@ test('authentication, family circle and preserved report/upload flows', async (t
         .set(bearer(tokensA.accessToken));
       assert.equal(removeB.status, 200);
       assert.equal(removeB.body.familyCircleCompleted, true);
+      assert.equal(removeB.body.removedMemberFamilyCircleCompleted, false);
+
+      const circleBAfterRemoval = await request(app)
+        .get('/api/family-circle')
+        .set(bearer(tokensB.accessToken));
+      assert.equal(circleBAfterRemoval.body.count, 0);
+      assert.equal(circleBAfterRemoval.body.familyCircleCompleted, false);
+
+      const statusBAfterRemoval = await request(app)
+        .get('/api/family-circle/status')
+        .set(bearer(tokensB.accessToken));
+      assert.equal(statusBAfterRemoval.body.familyCircleCompleted, false);
+
+      const aCircleAfterRemoveB = await request(app)
+        .get('/api/family-circle')
+        .set(bearer(tokensA.accessToken));
+      assert.equal(aCircleAfterRemoveB.body.count, 1);
+      assert.ok(
+        aCircleAfterRemoveB.body.members.some(
+          (member) => member.userId === userE.user.id,
+        ),
+      );
 
       const removeE = await request(app)
         .delete(`/api/family-circle/members/${userE.user.id}`)
         .set(bearer(tokensA.accessToken));
       assert.equal(removeE.status, 200);
       assert.equal(removeE.body.familyCircleCompleted, false);
+      assert.equal(removeE.body.removedMemberFamilyCircleCompleted, false);
+
+      const circleEAfterRemoval = await request(app)
+        .get('/api/family-circle')
+        .set(bearer(userE.accessToken));
+      assert.equal(circleEAfterRemoval.body.count, 0);
+      assert.equal(circleEAfterRemoval.body.familyCircleCompleted, false);
+
+      const aCircleAfterRemoveE = await request(app)
+        .get('/api/family-circle')
+        .set(bearer(tokensA.accessToken));
+      assert.equal(aCircleAfterRemoveE.body.count, 0);
+      assert.equal(aCircleAfterRemoveE.body.familyCircleCompleted, false);
 
       const forbiddenRemoval = await request(app)
         .delete(`/api/family-circle/members/${userB.user.id}`)

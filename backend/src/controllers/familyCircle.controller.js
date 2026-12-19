@@ -4,6 +4,7 @@ const FamilyCircle = require('../models/FamilyCircle');
 const Invitation = require('../models/Invitation');
 const User = require('../models/User');
 const tokens = require('../config/tokens');
+const { withConsistency } = require('../config/db');
 const {
   validateInvitationTarget,
   validateInvitationCode,
@@ -14,6 +15,18 @@ const INVITATION_TTL_DAYS =
 
 function validationFailed(res, errors) {
   return res.status(400).json({ error: 'Invalid request.', details: errors });
+}
+
+function sessionQuery(query, session) {
+  return session ? query.session(session) : query;
+}
+
+function saveWithSession(document, session) {
+  return document.save(session ? { session } : {});
+}
+
+function objectId(value) {
+  return new mongoose.Types.ObjectId(String(value));
 }
 
 function serializeInvitation(invitation) {
@@ -49,12 +62,106 @@ function serializeCircle(circle, completed) {
   };
 }
 
-async function syncCompletionStatus(ownerId) {
-  const circle = await FamilyCircle.findOne({ owner: ownerId });
+function circleHasMember(circle, userId) {
+  return Boolean(
+    circle &&
+      circle.members.some(
+        (member) => String(member.user) === String(userId),
+      ),
+  );
+}
+
+async function ensureCircle(ownerId, session) {
+  const query = sessionQuery(
+    FamilyCircle.findOneAndUpdate(
+      { owner: ownerId },
+      { $setOnInsert: { owner: ownerId, members: [] } },
+      { new: true, upsert: true },
+    ),
+    session,
+  );
+
+  try {
+    return await query;
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    return sessionQuery(FamilyCircle.findOne({ owner: ownerId }), session);
+  }
+}
+
+async function addMemberToCircle(ownerId, memberId, addedAt, session) {
+  await ensureCircle(ownerId, session);
+
+  const member = objectId(memberId);
+  const query = sessionQuery(
+    FamilyCircle.updateOne(
+      { owner: ownerId },
+      [
+        {
+          $set: {
+            members: {
+              $concatArrays: [
+                {
+                  $filter: {
+                    input: { $ifNull: ['$members', []] },
+                    as: 'existing',
+                    cond: { $ne: ['$$existing.user', member] },
+                  },
+                },
+                [{ user: member, addedAt }],
+              ],
+            },
+            updatedAt: addedAt,
+          },
+        },
+      ],
+    ),
+    session,
+  );
+
+  return query;
+}
+
+async function removeMemberFromCircle(ownerId, memberId, session) {
+  const member = objectId(memberId);
+  const query = sessionQuery(
+    FamilyCircle.updateOne(
+      { owner: ownerId },
+      [
+        {
+          $set: {
+            members: {
+              $filter: {
+                input: { $ifNull: ['$members', []] },
+                as: 'existing',
+                cond: { $ne: ['$$existing.user', member] },
+              },
+            },
+            updatedAt: new Date(),
+          },
+        },
+      ],
+    ),
+    session,
+  );
+
+  return query;
+}
+
+async function syncCompletionStatus(ownerId, session) {
+  const circle = await sessionQuery(
+    FamilyCircle.findOne({ owner: ownerId }),
+    session,
+  );
   const completed = Boolean(circle && circle.members.length > 0);
-  await User.findByIdAndUpdate(ownerId, {
-    $set: { familyCircleCompleted: completed },
-  });
+
+  await sessionQuery(
+    User.findByIdAndUpdate(ownerId, {
+      $set: { familyCircleCompleted: completed },
+    }),
+    session,
+  );
+
   return completed;
 }
 
@@ -97,6 +204,11 @@ async function sendInvitation(req, res, next) {
 
   try {
     const inviterId = req.user._id;
+    const inviter = await User.findById(inviterId);
+    if (!inviter) {
+      return res.status(401).json({ error: 'Invalid access token.' });
+    }
+
     const targetQuery = value.email ? { email: value.email } : { phone: value.phone };
     const targetUser = await User.findOne(targetQuery);
 
@@ -104,15 +216,20 @@ async function sendInvitation(req, res, next) {
       return res.status(400).json({ error: 'You cannot invite yourself.' });
     }
 
-    const circle = await FamilyCircle.findOne({ owner: inviterId });
-    if (
-      targetUser &&
-      circle &&
-      circle.members.some(
-        (member) => String(member.user) === String(targetUser._id),
-      )
-    ) {
-      return res.status(409).json({ error: 'This user is already in your Family Circle.' });
+    if (targetUser) {
+      const [inviterCircle, targetCircle] = await Promise.all([
+        FamilyCircle.findOne({ owner: inviterId }),
+        FamilyCircle.findOne({ owner: targetUser._id }),
+      ]);
+
+      if (
+        circleHasMember(inviterCircle, targetUser._id) ||
+        circleHasMember(targetCircle, inviterId)
+      ) {
+        return res.status(409).json({
+          error: 'You already have a Family Circle relationship with this user.',
+        });
+      }
     }
 
     const duplicateOr = [];
@@ -120,11 +237,22 @@ async function sendInvitation(req, res, next) {
     if (value.phone) duplicateOr.push({ inviteePhone: value.phone });
     if (targetUser) duplicateOr.push({ inviteeUser: targetUser._id });
 
-    const duplicate = await Invitation.findOne({
-      inviter: inviterId,
-      status: 'pending',
-      $or: duplicateOr,
-    });
+    const duplicateConditions = [
+      { inviter: inviterId, status: 'pending', $or: duplicateOr },
+    ];
+
+    if (targetUser) {
+      const reverseOr = [{ inviteeUser: inviterId }];
+      if (inviter.email) reverseOr.push({ inviteeEmail: inviter.email });
+      if (inviter.phone) reverseOr.push({ inviteePhone: inviter.phone });
+      duplicateConditions.push({
+        inviter: targetUser._id,
+        status: 'pending',
+        $or: reverseOr,
+      });
+    }
+
+    const duplicate = await Invitation.findOne({ $or: duplicateConditions });
     if (duplicate) {
       return res.status(409).json({ error: 'A pending invitation already exists.' });
     }
@@ -175,63 +303,96 @@ async function respondToInvitation(req, res, next, action) {
       return res.status(403).json({ error: 'This invitation is not for you.' });
     }
 
-    if (invitation.status !== 'pending') {
-      return res.status(409).json({ error: 'This invitation has already been answered.' });
+    const result = await withConsistency(async (session) => {
+      const current = await sessionQuery(
+        Invitation.findOne({ _id: invitation._id }),
+        session,
+      );
+
+      if (!current) {
+        return { error: { status: 404, message: 'Invitation not found.' } };
+      }
+      if (String(current.inviter) === String(user._id)) {
+        return {
+          error: { status: 400, message: 'You cannot respond to your own invitation.' },
+        };
+      }
+      if (!isInvitee(current, user)) {
+        return { error: { status: 403, message: 'This invitation is not for you.' } };
+      }
+      if (current.status !== 'pending') {
+        return {
+          error: { status: 409, message: 'This invitation has already been answered.' },
+        };
+      }
+      if (current.expiresAt <= new Date()) {
+        current.status = 'expired';
+        current.respondedAt = new Date();
+        await saveWithSession(current, session);
+        return { error: { status: 410, message: 'This invitation has expired.' } };
+      }
+
+      current.inviteeUser = user._id;
+      current.respondedAt = new Date();
+
+      if (action === 'reject') {
+        current.status = 'rejected';
+        await saveWithSession(current, session);
+        return { rejected: true, invitation: current };
+      }
+
+      const addedAt = new Date();
+      try {
+        await addMemberToCircle(current.inviter, user._id, addedAt, session);
+        await addMemberToCircle(user._id, current.inviter, addedAt, session);
+      } catch (error) {
+        if (!session) {
+          try {
+            await removeMemberFromCircle(current.inviter, user._id);
+            await syncCompletionStatus(current.inviter);
+          } catch (_) {
+            // Best-effort compensation when transactions are unavailable.
+          }
+        }
+        throw error;
+      }
+
+      current.status = 'accepted';
+      await saveWithSession(current, session);
+
+      const inviterCompleted = await syncCompletionStatus(current.inviter, session);
+      const recipientCompleted = await syncCompletionStatus(user._id, session);
+
+      return {
+        rejected: false,
+        invitation: current,
+        inviterCompleted,
+        recipientCompleted,
+      };
+    });
+
+    if (result.error) {
+      return res.status(result.error.status).json({ error: result.error.message });
     }
 
-    if (invitation.expiresAt <= new Date()) {
-      invitation.status = 'expired';
-      invitation.respondedAt = new Date();
-      await invitation.save();
-      return res.status(410).json({ error: 'This invitation has expired.' });
-    }
-
-    invitation.inviteeUser = user._id;
-    invitation.respondedAt = new Date();
-
-    if (action === 'reject') {
-      invitation.status = 'rejected';
-      await invitation.save();
+    if (result.rejected) {
       return res.json({
         message: 'Invitation rejected.',
-        invitation: serializeInvitation(invitation),
+        invitation: serializeInvitation(result.invitation),
       });
     }
 
-    let circle = await FamilyCircle.findOne({ owner: invitation.inviter });
-    if (
-      circle &&
-      circle.members.some(
-        (member) => String(member.user) === String(user._id),
-      )
-    ) {
-      return res.status(409).json({ error: 'This user is already in your Family Circle.' });
-    }
-
-    if (!circle) {
-      circle = await FamilyCircle.create({
-        owner: invitation.inviter,
-        members: [{ user: user._id }],
-      });
-    } else {
-      circle.members.push({ user: user._id });
-      await circle.save();
-    }
-
-    invitation.status = 'accepted';
-    await invitation.save();
-
-    const completed = await syncCompletionStatus(invitation.inviter);
-    const populated = await FamilyCircle.findById(circle._id).populate(
-      'members.user',
-      'fullName email phone',
-    );
+    const populated = await FamilyCircle.findOne({
+      owner: result.invitation.inviter,
+    }).populate('members.user', 'fullName email phone');
 
     return res.json({
       message: 'Invitation accepted.',
-      invitation: serializeInvitation(invitation),
-      familyCircleCompleted: completed,
-      familyCircle: serializeCircle(populated, completed),
+      invitation: serializeInvitation(result.invitation),
+      familyCircleCompleted: result.inviterCompleted,
+      recipientUserId: String(user._id),
+      recipientFamilyCircleCompleted: result.recipientCompleted,
+      familyCircle: serializeCircle(populated, result.inviterCompleted),
     });
   } catch (error) {
     return next(error);
@@ -332,35 +493,76 @@ async function getReceivedInvitations(req, res, next) {
 
 async function removeMember(req, res, next) {
   try {
-    const circle = await FamilyCircle.findOne({ owner: req.user._id });
-    if (!circle) {
-      return res.status(404).json({ error: 'Family Circle not found.' });
+    const result = await withConsistency(async (session) => {
+      const circle = await sessionQuery(
+        FamilyCircle.findOne({ owner: req.user._id }),
+        session,
+      );
+      if (!circle) {
+        return { error: { status: 404, message: 'Family Circle not found.' } };
+      }
+
+      const membership = circle.members.find(
+        (member) => String(member.user) === req.params.userId,
+      );
+      if (!membership) {
+        return { error: { status: 404, message: 'Family member not found.' } };
+      }
+
+      try {
+        await removeMemberFromCircle(req.user._id, req.params.userId, session);
+        await removeMemberFromCircle(req.params.userId, req.user._id, session);
+      } catch (error) {
+        if (!session) {
+          try {
+            await addMemberToCircle(
+              req.user._id,
+              req.params.userId,
+              membership.addedAt || new Date(),
+            );
+            await syncCompletionStatus(req.user._id);
+          } catch (_) {
+            // Best-effort compensation when transactions are unavailable.
+          }
+        }
+        throw error;
+      }
+
+      const cancel = sessionQuery(
+        Invitation.updateMany(
+          {
+            status: 'pending',
+            $or: [
+              { inviter: req.user._id, inviteeUser: req.params.userId },
+              { inviter: req.params.userId, inviteeUser: req.user._id },
+            ],
+          },
+          { $set: { status: 'cancelled', respondedAt: new Date() } },
+        ),
+        session,
+      );
+      await cancel;
+
+      const ownerCompleted = await syncCompletionStatus(req.user._id, session);
+      const memberCompleted = await syncCompletionStatus(req.params.userId, session);
+
+      return { ownerCompleted, memberCompleted };
+    });
+
+    if (result.error) {
+      return res.status(result.error.status).json({ error: result.error.message });
     }
 
-    const memberIndex = circle.members.findIndex(
-      (member) => String(member.user) === req.params.userId,
-    );
-    if (memberIndex === -1) {
-      return res.status(404).json({ error: 'Family member not found.' });
-    }
-
-    circle.members.splice(memberIndex, 1);
-    await circle.save();
-
-    await Invitation.updateMany(
-      {
-        inviter: req.user._id,
-        inviteeUser: req.params.userId,
-        status: 'pending',
-      },
-      { $set: { status: 'cancelled', respondedAt: new Date() } },
+    const populated = await FamilyCircle.findOne({ owner: req.user._id }).populate(
+      'members.user',
+      'fullName email phone',
     );
 
-    const completed = await syncCompletionStatus(req.user._id);
     return res.json({
       message: 'Family member removed.',
-      familyCircleCompleted: completed,
-      familyCircle: serializeCircle(circle, completed),
+      familyCircleCompleted: result.ownerCompleted,
+      removedMemberFamilyCircleCompleted: result.memberCompleted,
+      familyCircle: serializeCircle(populated, result.ownerCompleted),
     });
   } catch (error) {
     return next(error);

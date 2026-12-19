@@ -490,7 +490,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Setup completed', () => pm.expect(pm.response.json().familyCircleCompleted).to.eql(true));"
+                  "pm.test('Inviter setup completed', () => pm.expect(pm.response.json().familyCircleCompleted).to.eql(true));",
+                  "pm.test('Recipient setup completed', () => pm.expect(pm.response.json().recipientFamilyCircleCompleted).to.eql(true));"
                 ]
               }
             }
@@ -499,6 +500,50 @@
             "method": "POST",
             "header": [{ "key": "Authorization", "value": "Bearer {{userBAccess}}" }],
             "url": "{{baseUrl}}/api/family-circle/invitations/{{invitationId}}/accept"
+          }
+        },
+        {
+          "name": "Recipient Circle After Accept",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Recipient has one contact', () => pm.expect(body.count).to.eql(1));",
+                  "pm.test('Recipient setup complete', () => pm.expect(body.familyCircleCompleted).to.eql(true));",
+                  "pm.test('Recipient has inviter as contact', () => pm.expect(body.members.some((member) => member.userId === pm.collectionVariables.get('userAId'))).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userBAccess}}" }],
+            "url": "{{baseUrl}}/api/family-circle"
+          }
+        },
+        {
+          "name": "Recipient Setup Status After Accept",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Completed for recipient', () => pm.expect(pm.response.json().familyCircleCompleted).to.eql(true));",
+                  "pm.test('One accepted contact', () => pm.expect(pm.response.json().acceptedContacts).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userBAccess}}" }],
+            "url": "{{baseUrl}}/api/family-circle/status"
           }
         },
         {
@@ -633,7 +678,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Setup reset', () => pm.expect(pm.response.json().familyCircleCompleted).to.eql(false));"
+                  "pm.test('Inviter setup reset', () => pm.expect(pm.response.json().familyCircleCompleted).to.eql(false));",
+                  "pm.test('Recipient setup reset', () => pm.expect(pm.response.json().removedMemberFamilyCircleCompleted).to.eql(false));"
                 ]
               }
             }
@@ -642,6 +688,29 @@
             "method": "DELETE",
             "header": [{ "key": "Authorization", "value": "Bearer {{userAAccess}}" }],
             "url": "{{baseUrl}}/api/family-circle/members/{{userBId}}"
+          }
+        },
+        {
+          "name": "Recipient Circle After Remove",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Recipient has no contacts', () => pm.expect(body.count).to.eql(0));",
+                  "pm.test('Recipient setup incomplete', () => pm.expect(body.familyCircleCompleted).to.eql(false));",
+                  "pm.test('Inviter removed from recipient', () => pm.expect(body.members.some((member) => member.userId === pm.collectionVariables.get('userAId'))).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userBAccess}}" }],
+            "url": "{{baseUrl}}/api/family-circle"
           }
         },
         {
@@ -728,7 +797,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Setup complete', () => pm.expect(pm.response.json().familyCircleCompleted).to.eql(true));"
+                  "pm.test('Inviter setup complete', () => pm.expect(pm.response.json().familyCircleCompleted).to.eql(true));",
+                  "pm.test('Recipient setup complete', () => pm.expect(pm.response.json().recipientFamilyCircleCompleted).to.eql(true));"
                 ]
               }
             }
@@ -745,6 +815,29 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/api/family-circle/invitations/accept"
+          }
+        },
+        {
+          "name": "Code Recipient Circle After Accept",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Recipient has one contact', () => pm.expect(body.count).to.eql(1));",
+                  "pm.test('Recipient setup complete', () => pm.expect(body.familyCircleCompleted).to.eql(true));",
+                  "pm.test('Recipient has inviter as contact', () => pm.expect(body.members.some((member) => member.userId === pm.collectionVariables.get('userAId'))).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userDAccess}}" }],
+            "url": "{{baseUrl}}/api/family-circle"
           }
         },
         {

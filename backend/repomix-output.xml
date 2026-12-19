@@ -1,0 +1,4807 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+postman/
+  AuthFamilyCircle.postman_collection.json
+  SurakshyaSanchaya.postman_collection.json
+src/
+  config/
+    db.js
+    tokens.js
+    upload.js
+  controllers/
+    auth.controller.js
+    familyCircle.controller.js
+    reports.controller.js
+  middleware/
+    authenticate.js
+    errorHandler.js
+    notFound.js
+    requestLogger.js
+    validateIdParam.js
+    validateObjectId.js
+  models/
+    FamilyCircle.js
+    Invitation.js
+    RefreshSession.js
+    Report.js
+    User.js
+  routes/
+    auth.routes.js
+    familyCircle.routes.js
+    reports.routes.js
+  validators/
+    auth.validator.js
+    report.validator.js
+  app.js
+  server.js
+tests/
+  api.test.js
+.env.example
+.gitignore
+package.json
+POSTMAN_GUIDE.md
+README.md
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="postman/AuthFamilyCircle.postman_collection.json">
+{
+  "info": {
+    "name": "Surakshya Sanchaya Auth & Family Circle",
+    "description": "New authentication and Family Circle endpoints. Run folders top to bottom. The original report/image collection is separate and unchanged.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "userAEmail", "value": "" },
+    { "key": "userBEmail", "value": "" },
+    { "key": "userCEmail", "value": "" },
+    { "key": "userDEmail", "value": "" },
+    { "key": "cancelEmail", "value": "" },
+    { "key": "invitePhone", "value": "" },
+    { "key": "userAId", "value": "" },
+    { "key": "userBId", "value": "" },
+    { "key": "userDId", "value": "" },
+    { "key": "userAAccess", "value": "" },
+    { "key": "userARefresh", "value": "" },
+    { "key": "userARefreshOld", "value": "" },
+    { "key": "userBAccess", "value": "" },
+    { "key": "userCAccess", "value": "" },
+    { "key": "userDAccess", "value": "" },
+    { "key": "invitationId", "value": "" },
+    { "key": "invitationCId", "value": "" },
+    { "key": "cancelInvitationId", "value": "" },
+    { "key": "code", "value": "" },
+    { "key": "authReportId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register User A",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('userAEmail', 'aarav.' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Default role is user', () => pm.expect(body.user.role).to.eql('user'));",
+                  "pm.test('Setup incomplete', () => pm.expect(body.user.familyCircleCompleted).to.eql(false));",
+                  "pm.test('Confirmation not returned', () => pm.expect(body.user.confirmPassword).to.be.undefined);",
+                  "pm.collectionVariables.set('userAId', body.user.id);",
+                  "pm.collectionVariables.set('userAAccess', body.accessToken);",
+                  "pm.collectionVariables.set('userARefresh', body.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\":\"Aarav Sharma\",\"email\":\"{{userAEmail}}\",\"password\":\"Password123!\",\"confirmPassword\":\"Password123!\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Register Duplicate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\":\"Duplicate User\",\"email\":\"{{userAEmail}}\",\"password\":\"Password123!\",\"confirmPassword\":\"Password123!\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Login User A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Tokens returned', () => { pm.expect(body.accessToken).to.be.a('string'); pm.expect(body.refreshToken).to.be.a('string'); });",
+                  "pm.collectionVariables.set('userAId', body.user.id);",
+                  "pm.collectionVariables.set('userAAccess', body.accessToken);",
+                  "pm.collectionVariables.set('userARefresh', body.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{userAEmail}}\",\"password\":\"Password123!\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Incorrect Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Safe error', () => pm.expect(pm.response.json().error).to.eql('Invalid email or password.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{userAEmail}}\",\"password\":\"WrongPassword123!\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns authenticated user', () => pm.expect(pm.response.json().user.id).to.eql(pm.collectionVariables.get('userAId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userAAccess}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Protected Route Without Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Refresh Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('userARefreshOld', pm.collectionVariables.get('userARefresh'));",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Refresh token rotated', () => pm.expect(body.refreshToken).to.not.eql(pm.collectionVariables.get('userARefreshOld')));",
+                  "pm.collectionVariables.set('userAAccess', body.accessToken);",
+                  "pm.collectionVariables.set('userARefresh', body.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\":\"{{userARefresh}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Reuse Old Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\":\"{{userARefreshOld}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\":\"{{userARefresh}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "Refresh After Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refreshToken\":\"{{userARefresh}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Login User A Again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('userAAccess', body.accessToken);",
+                  "pm.collectionVariables.set('userARefresh', body.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{userAEmail}}\",\"password\":\"Password123!\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Family Circle",
+      "item": [
+        {
+          "name": "Register User B",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('userBEmail', 'bikash.' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('userBId', body.user.id);",
+                  "pm.collectionVariables.set('userBAccess', body.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\":\"Bikash Thapa\",\"email\":\"{{userBEmail}}\",\"password\":\"Password123!\",\"confirmPassword\":\"Password123!\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Send Invitation by Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Invitee resolved', () => pm.expect(body.invitation.inviteeUserId).to.eql(pm.collectionVariables.get('userBId')));",
+                  "pm.collectionVariables.set('invitationId', body.invitation.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userAAccess}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{userBEmail}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/family-circle/invitations"
+          }
+        },
+        {
+          "name": "Duplicate Invitation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userAAccess}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{userBEmail}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/family-circle/invitations"
+          }
+        },
+        {
+          "name": "Self Invitation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userAAccess}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{userAEmail}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/family-circle/invitations"
+          }
+        },
+        {
+          "name": "Pending Invitations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Invitations array', () => pm.expect(pm.response.json().invitations).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userAAccess}}" }],
+            "url": "{{baseUrl}}/api/family-circle/invitations/pending"
+          }
+        },
+        {
+          "name": "Received Invitations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Invitations array', () => pm.expect(pm.response.json().invitations).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userBAccess}}" }],
+            "url": "{{baseUrl}}/api/family-circle/invitations/received"
+          }
+        },
+        {
+          "name": "Accept Invitation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Setup completed', () => pm.expect(pm.response.json().familyCircleCompleted).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userBAccess}}" }],
+            "url": "{{baseUrl}}/api/family-circle/invitations/{{invitationId}}/accept"
+          }
+        },
+        {
+          "name": "Get Family Circle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('One accepted member', () => pm.expect(pm.response.json().count).to.eql(1));",
+                  "pm.test('Setup complete', () => pm.expect(pm.response.json().familyCircleCompleted).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userAAccess}}" }],
+            "url": "{{baseUrl}}/api/family-circle"
+          }
+        },
+        {
+          "name": "Get Setup Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Completed', () => pm.expect(pm.response.json().familyCircleCompleted).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userAAccess}}" }],
+            "url": "{{baseUrl}}/api/family-circle/status"
+          }
+        },
+        {
+          "name": "Register User C",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('userCEmail', 'chaya.' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('userCAccess', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\":\"Chaya Gurung\",\"email\":\"{{userCEmail}}\",\"password\":\"Password123!\",\"confirmPassword\":\"Password123!\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Invite User C",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('invitationCId', pm.response.json().invitation.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userAAccess}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{userCEmail}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/family-circle/invitations"
+          }
+        },
+        {
+          "name": "Reject Invitation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Rejected', () => pm.expect(pm.response.json().invitation.status).to.eql('rejected'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userCAccess}}" }],
+            "url": "{{baseUrl}}/api/family-circle/invitations/{{invitationCId}}/reject"
+          }
+        },
+        {
+          "name": "Remove Member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Setup reset', () => pm.expect(pm.response.json().familyCircleCompleted).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userAAccess}}" }],
+            "url": "{{baseUrl}}/api/family-circle/members/{{userBId}}"
+          }
+        },
+        {
+          "name": "Send Invitation by Phone",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('invitePhone', '+98' + String(Date.now()).slice(-9));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Code returned for unregistered user', () => pm.expect(body.code).to.be.a('string'));",
+                  "pm.collectionVariables.set('code', body.code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userAAccess}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"phone\":\"{{invitePhone}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/family-circle/invitations"
+          }
+        },
+        {
+          "name": "Register User D With Invited Phone",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('userDEmail', 'elena.' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('userDId', body.user.id);",
+                  "pm.collectionVariables.set('userDAccess', body.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\":\"Elena Karki\",\"email\":\"{{userDEmail}}\",\"phone\":\"{{invitePhone}}\",\"password\":\"Password123!\",\"confirmPassword\":\"Password123!\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Accept Invitation by Code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Setup complete', () => pm.expect(pm.response.json().familyCircleCompleted).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userDAccess}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\":\"{{code}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/family-circle/invitations/accept"
+          }
+        },
+        {
+          "name": "Cancel Invitation",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('cancelEmail', 'cancel.' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Create invite is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('cancelInvitationId', pm.response.json().invitation.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userAAccess}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{cancelEmail}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/family-circle/invitations"
+          }
+        },
+        {
+          "name": "Cancel Pending Invitation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cancelled', () => pm.expect(pm.response.json().invitation.status).to.eql('cancelled'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userAAccess}}" }],
+            "url": "{{baseUrl}}/api/family-circle/invitations/{{cancelInvitationId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports With Auth",
+      "item": [
+        {
+          "name": "Create Authenticated Report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Report is owned', () => pm.expect(body.userId).to.eql(pm.collectionVariables.get('userAId')));",
+                  "pm.collectionVariables.set('authReportId', body._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userAAccess}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"type\":\"flood\",\"status\":\"emergency\",\"name\":\"Aarav Sharma\",\"description\":\"Authenticated report.\",\"latitude\":27.7172,\"longitude\":85.324,\"photoPaths\":[],\"createdAt\":\"2026-12-19T10:00:00.000Z\",\"syncStatus\":\"pending\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/reports"
+          }
+        },
+        {
+          "name": "Other User Cannot Update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userBAccess}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"safe\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/reports/{{authReportId}}"
+          }
+        },
+        {
+          "name": "Owner Updates Report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status updated', () => pm.expect(pm.response.json().status).to.eql('safe'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userAAccess}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"safe\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/reports/{{authReportId}}"
+          }
+        },
+        {
+          "name": "Owner Deletes Report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userAAccess}}" }],
+            "url": "{{baseUrl}}/api/reports/{{authReportId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
+</file>
+
+<file path="postman/SurakshyaSanchaya.postman_collection.json">
+{
+  "info": {
+    "name": "Surakshya Sanchaya API",
+    "description": "Emergency Report API testing collection. Run requests in order: Create Report stores the new MongoDB _id in the {{reportId}} collection variable, which later requests use.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "reportId",
+      "value": ""
+    },
+    {
+      "key": "photoUrl",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /api/health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Server reports ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Create Report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"flood\",\n  \"status\": \"emergency\",\n  \"name\": \"Sita Sharma\",\n  \"description\": \"River overflowing near the bridge.\",\n  \"latitude\": 27.7172,\n  \"longitude\": 85.324,\n  \"photoPaths\": [\"1712345678901234_0\"],\n  \"createdAt\": \"2026-12-04T10:15:00.000Z\",\n  \"syncStatus\": \"pending\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Has MongoDB _id and reportId', () => {",
+                  "  pm.expect(body._id).to.be.a('string');",
+                  "  pm.expect(body.reportId).to.be.a('string');",
+                  "});",
+                  "pm.collectionVariables.set('reportId', body._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Reports",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is an array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Report by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/{{reportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "{{reportId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns the requested report', () => {",
+                  "  pm.expect(pm.response.json()._id).to.eql(pm.collectionVariables.get('reportId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Report",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"safe\",\n  \"description\": \"Updated from Postman.\",\n  \"latitude\": 27.7180\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/{{reportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "{{reportId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status was updated', () => pm.expect(pm.response.json().status).to.eql('safe'));",
+                  "pm.test('updatedAt is present', () => pm.expect(pm.response.json().updatedAt).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Images",
+      "item": [
+        {
+          "name": "Upload Report Images",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photos",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select one or more JPEG/PNG/WebP files (max 10 files, 10 MB each)."
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/{{reportId}}/images",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "{{reportId}}",
+                "images"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns photoUrls', () => {",
+                  "  pm.expect(body.photoUrls).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('photoUrl', body.photoUrls[0]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Uploaded Image",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}{{photoUrl}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is an image', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('image/'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cleanup & Validation",
+      "item": [
+        {
+          "name": "Delete Report",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/{{reportId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "{{reportId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Deletion confirmed', () => pm.expect(pm.response.json().message).to.eql('Report deleted.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Report - Invalid Body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"storm\",\n  \"latitude\": 200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Has validation details', () => {",
+                  "  pm.expect(pm.response.json().details).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Report - Invalid ObjectId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/not-a-valid-id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "not-a-valid-id"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Invalid id message', () => {",
+                  "  pm.expect(pm.response.json().error).to.eql('Invalid report id.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+</file>
+
+<file path="src/config/db.js">
+const mongoose = require('mongoose');
+
+async function connectDatabase() {
+  const uri = process.env.MONGODB_URI;
+
+  if (!uri) {
+    throw new Error(
+      'MONGODB_URI is not set. Copy .env.example to .env and configure it.',
+    );
+  }
+
+  mongoose.connection.on('connected', () => {
+    console.log('MongoDB connected');
+  });
+
+  mongoose.connection.on('error', (error) => {
+    console.error('MongoDB connection error:', error.message);
+  });
+
+  console.log('Connecting to MongoDB...');
+  await mongoose.connect(uri);
+}
+
+module.exports = { connectDatabase };
+</file>
+
+<file path="src/config/tokens.js">
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
+
+function readSecret(name) {
+  const value = process.env[name];
+  if (!value || value.length < 32) {
+    throw new Error(
+      `${name} must be set to a secret of at least 32 characters.`,
+    );
+  }
+  return value;
+}
+
+function accessSecret() {
+  return readSecret('JWT_ACCESS_SECRET');
+}
+
+function refreshSecret() {
+  return readSecret('JWT_REFRESH_SECRET');
+}
+
+function accessTtl() {
+  return process.env.ACCESS_TOKEN_TTL || '15m';
+}
+
+function refreshTtl() {
+  return process.env.REFRESH_TOKEN_TTL || '7d';
+}
+
+function signAccessToken(user) {
+  return jwt.sign(
+    { sub: String(user._id), role: user.role, type: 'access' },
+    accessSecret(),
+    { algorithm: 'HS256', expiresIn: accessTtl() },
+  );
+}
+
+function signRefreshToken(user) {
+  const jti = crypto.randomUUID();
+  const token = jwt.sign(
+    { sub: String(user._id), jti, type: 'refresh' },
+    refreshSecret(),
+    { algorithm: 'HS256', expiresIn: refreshTtl() },
+  );
+  const decoded = jwt.decode(token);
+
+  return {
+    token,
+    jti,
+    expiresAt: new Date(decoded.exp * 1000),
+  };
+}
+
+function verifyAccessToken(token) {
+  const payload = jwt.verify(token, accessSecret(), { algorithms: ['HS256'] });
+  if (payload.type !== 'access' || !payload.sub) {
+    throw new jwt.JsonWebTokenError('Unexpected token type.');
+  }
+  return payload;
+}
+
+function verifyRefreshToken(token, options = {}) {
+  const payload = jwt.verify(token, refreshSecret(), {
+    algorithms: ['HS256'],
+    ...options,
+  });
+  if (payload.type !== 'refresh' || !payload.sub || !payload.jti) {
+    throw new jwt.JsonWebTokenError('Unexpected token type.');
+  }
+  return payload;
+}
+
+function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function safeTokenEqual(firstHash, secondHash) {
+  const first = Buffer.from(String(firstHash));
+  const second = Buffer.from(String(secondHash));
+  if (first.length !== second.length) return false;
+  return crypto.timingSafeEqual(first, second);
+}
+
+function generateInvitationCode() {
+  return crypto.randomBytes(24).toString('base64url');
+}
+
+function hashInvitationCode(code) {
+  return hashToken(code);
+}
+
+module.exports = {
+  signAccessToken,
+  signRefreshToken,
+  verifyAccessToken,
+  verifyRefreshToken,
+  hashToken,
+  safeTokenEqual,
+  generateInvitationCode,
+  hashInvitationCode,
+  accessTtl,
+  refreshTtl,
+};
+</file>
+
+<file path="src/config/upload.js">
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const multer = require('multer');
+
+// Uploaded image files live on disk; MongoDB only stores their public URLs.
+const uploadsDir = path.join(__dirname, '..', '..', 'uploads');
+fs.mkdirSync(uploadsDir, { recursive: true });
+
+const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, uploadsDir),
+  filename: (req, file, cb) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+    const safeExtension = ['.jpg', '.jpeg', '.png', '.webp'].includes(extension)
+      ? extension
+      : '.jpg';
+    cb(null, `${Date.now()}-${crypto.randomUUID()}${safeExtension}`);
+  },
+});
+
+function fileFilter(req, file, cb) {
+  if (allowedMimeTypes.includes(file.mimetype)) {
+    return cb(null, true);
+  }
+
+  const error = new Error('Only JPEG, PNG or WebP images are allowed.');
+  error.status = 400;
+  return cb(error);
+}
+
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+    files: 10,
+  },
+});
+
+module.exports = { upload, uploadsDir };
+</file>
+
+<file path="src/controllers/auth.controller.js">
+const bcrypt = require('bcryptjs');
+
+const User = require('../models/User');
+const RefreshSession = require('../models/RefreshSession');
+const tokens = require('../config/tokens');
+const {
+  validateRegisterPayload,
+  validateLoginPayload,
+  validateTokenPayload,
+} = require('../validators/auth.validator');
+
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync('not-a-real-password', 12);
+
+function validationFailed(res, errors) {
+  return res.status(400).json({ error: 'Invalid request.', details: errors });
+}
+
+function serializeUser(user) {
+  return {
+    id: String(user._id),
+    fullName: user.fullName,
+    email: user.email,
+    phone: user.phone || null,
+    role: user.role,
+    familyCircleCompleted: user.familyCircleCompleted,
+  };
+}
+
+async function issueSession(user) {
+  const signed = tokens.signRefreshToken(user);
+
+  await RefreshSession.create({
+    user: user._id,
+    jti: signed.jti,
+    tokenHash: tokens.hashToken(signed.token),
+    expiresAt: signed.expiresAt,
+  });
+
+  return signed.token;
+}
+
+async function issueAuthResponse(res, user, status = 200, message) {
+  const accessToken = tokens.signAccessToken(user);
+  const refreshToken = await issueSession(user);
+
+  const body = {
+    user: serializeUser(user),
+    accessToken,
+    refreshToken,
+    expiresIn: tokens.accessTtl(),
+  };
+  if (message) body.message = message;
+
+  return res.status(status).json(body);
+}
+
+async function revokeAllSessions(userId) {
+  await RefreshSession.updateMany(
+    { user: userId, revokedAt: null },
+    { $set: { revokedAt: new Date() } },
+  );
+}
+
+async function register(req, res, next) {
+  const { value, errors } = validateRegisterPayload(req.body);
+  if (errors.length > 0) return validationFailed(res, errors);
+
+  try {
+    const existingQuery = [{ email: value.email }];
+    if (value.phone) existingQuery.push({ phone: value.phone });
+
+    const existing = await User.findOne({ $or: existingQuery });
+    if (existing) {
+      return res.status(409).json({
+        error: 'An account with this email or phone number already exists.',
+      });
+    }
+
+    const user = await User.create({
+      fullName: value.fullName,
+      email: value.email,
+      phone: value.phone,
+      password: await bcrypt.hash(value.password, 12),
+      role: 'user',
+    });
+
+    return await issueAuthResponse(
+      res,
+      user,
+      201,
+      'Account created.',
+    );
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        error: 'An account with this email or phone number already exists.',
+      });
+    }
+    return next(error);
+  }
+}
+
+async function login(req, res, next) {
+  const { value, errors } = validateLoginPayload(req.body);
+  if (errors.length > 0) return validationFailed(res, errors);
+
+  try {
+    const user = await User.findOne({ email: value.email }).select('+password');
+    const passwordMatches = await bcrypt.compare(
+      value.password,
+      user ? user.password : DUMMY_PASSWORD_HASH,
+    );
+
+    if (!user || !passwordMatches) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    return await issueAuthResponse(res, user);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function refresh(req, res, next) {
+  const { value, errors } = validateTokenPayload(req.body);
+  if (errors.length > 0) return validationFailed(res, errors);
+
+  let payload;
+  try {
+    payload = tokens.verifyRefreshToken(value.refreshToken);
+  } catch (_) {
+    return res.status(401).json({ error: 'Invalid or expired refresh token.' });
+  }
+
+  try {
+    const tokenHash = tokens.hashToken(value.refreshToken);
+    const session = await RefreshSession.findOne({ jti: payload.jti });
+
+    if (!session || String(session.user) !== payload.sub) {
+      return res.status(401).json({ error: 'Invalid or expired refresh token.' });
+    }
+
+    if (
+      session.revokedAt ||
+      session.expiresAt <= new Date() ||
+      !tokens.safeTokenEqual(session.tokenHash, tokenHash)
+    ) {
+      await revokeAllSessions(session.user);
+      return res.status(401).json({ error: 'Invalid or expired refresh token.' });
+    }
+
+    session.revokedAt = new Date();
+    await session.save();
+
+    const user = await User.findById(payload.sub);
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid or expired refresh token.' });
+    }
+
+    return await issueAuthResponse(res, user);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function logout(req, res, next) {
+  const { value, errors } = validateTokenPayload(req.body);
+  if (errors.length > 0) return validationFailed(res, errors);
+
+  let payload;
+  try {
+    payload = tokens.verifyRefreshToken(value.refreshToken, {
+      ignoreExpiration: true,
+    });
+  } catch (_) {
+    return res.json({ message: 'Logged out.' });
+  }
+
+  try {
+    const session = await RefreshSession.findOne({ jti: payload.jti });
+    if (
+      session &&
+      String(session.user) === payload.sub &&
+      tokens.safeTokenEqual(
+        session.tokenHash,
+        tokens.hashToken(value.refreshToken),
+      ) &&
+      session.revokedAt === null
+    ) {
+      session.revokedAt = new Date();
+      await session.save();
+    }
+
+    return res.json({ message: 'Logged out.' });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function me(req, res, next) {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid access token.' });
+    }
+    return res.json({ user: serializeUser(user) });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = {
+  register,
+  login,
+  refresh,
+  logout,
+  me,
+  serializeUser,
+};
+</file>
+
+<file path="src/controllers/familyCircle.controller.js">
+const mongoose = require('mongoose');
+
+const FamilyCircle = require('../models/FamilyCircle');
+const Invitation = require('../models/Invitation');
+const User = require('../models/User');
+const tokens = require('../config/tokens');
+const {
+  validateInvitationTarget,
+  validateInvitationCode,
+} = require('../validators/auth.validator');
+
+const INVITATION_TTL_DAYS =
+  Number(process.env.INVITATION_TTL_DAYS) || 7;
+
+function validationFailed(res, errors) {
+  return res.status(400).json({ error: 'Invalid request.', details: errors });
+}
+
+function serializeInvitation(invitation) {
+  return {
+    id: String(invitation._id),
+    inviterId: String(invitation.inviter),
+    inviteeUserId: invitation.inviteeUser ? String(invitation.inviteeUser) : null,
+    inviteeEmail: invitation.inviteeEmail || null,
+    inviteePhone: invitation.inviteePhone || null,
+    status: invitation.status,
+    expiresAt: invitation.expiresAt,
+    createdAt: invitation.createdAt,
+    respondedAt: invitation.respondedAt || null,
+  };
+}
+
+function serializeCircle(circle, completed) {
+  const members = (circle ? circle.members : [])
+    .filter((member) => member.user)
+    .map((member) => ({
+      userId: String(member.user._id || member.user),
+      fullName: member.user.fullName || null,
+      email: member.user.email || null,
+      phone: member.user.phone || null,
+      addedAt: member.addedAt,
+    }));
+
+  return {
+    ownerId: circle ? String(circle.owner) : null,
+    members,
+    count: members.length,
+    familyCircleCompleted: Boolean(completed),
+  };
+}
+
+async function syncCompletionStatus(ownerId) {
+  const circle = await FamilyCircle.findOne({ owner: ownerId });
+  const completed = Boolean(circle && circle.members.length > 0);
+  await User.findByIdAndUpdate(ownerId, {
+    $set: { familyCircleCompleted: completed },
+  });
+  return completed;
+}
+
+async function findInvitation(identifier, res) {
+  if (mongoose.isValidObjectId(identifier)) {
+    const invitation = await Invitation.findById(identifier);
+    if (!invitation) {
+      res.status(404).json({ error: 'Invitation not found.' });
+      return null;
+    }
+    return invitation;
+  }
+
+  const invitation = await Invitation.findOne({
+    codeHash: tokens.hashInvitationCode(identifier),
+  });
+  if (!invitation) {
+    res.status(404).json({ error: 'Invitation not found.' });
+    return null;
+  }
+  return invitation;
+}
+
+function isInvitee(invitation, user) {
+  if (invitation.inviteeUser) {
+    return String(invitation.inviteeUser) === String(user._id);
+  }
+  if (invitation.inviteeEmail && invitation.inviteeEmail === user.email) {
+    return true;
+  }
+  if (invitation.inviteePhone && invitation.inviteePhone === user.phone) {
+    return true;
+  }
+  return false;
+}
+
+async function sendInvitation(req, res, next) {
+  const { value, errors } = validateInvitationTarget(req.body);
+  if (errors.length > 0) return validationFailed(res, errors);
+
+  try {
+    const inviterId = req.user._id;
+    const targetQuery = value.email ? { email: value.email } : { phone: value.phone };
+    const targetUser = await User.findOne(targetQuery);
+
+    if (targetUser && String(targetUser._id) === String(inviterId)) {
+      return res.status(400).json({ error: 'You cannot invite yourself.' });
+    }
+
+    const circle = await FamilyCircle.findOne({ owner: inviterId });
+    if (
+      targetUser &&
+      circle &&
+      circle.members.some(
+        (member) => String(member.user) === String(targetUser._id),
+      )
+    ) {
+      return res.status(409).json({ error: 'This user is already in your Family Circle.' });
+    }
+
+    const duplicateOr = [];
+    if (value.email) duplicateOr.push({ inviteeEmail: value.email });
+    if (value.phone) duplicateOr.push({ inviteePhone: value.phone });
+    if (targetUser) duplicateOr.push({ inviteeUser: targetUser._id });
+
+    const duplicate = await Invitation.findOne({
+      inviter: inviterId,
+      status: 'pending',
+      $or: duplicateOr,
+    });
+    if (duplicate) {
+      return res.status(409).json({ error: 'A pending invitation already exists.' });
+    }
+
+    const code = tokens.generateInvitationCode();
+    const invitation = await Invitation.create({
+      inviter: inviterId,
+      inviteeUser: targetUser ? targetUser._id : null,
+      inviteeEmail: targetUser ? targetUser.email : value.email,
+      inviteePhone: targetUser ? targetUser.phone : value.phone,
+      codeHash: tokens.hashInvitationCode(code),
+      expiresAt: new Date(Date.now() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000),
+    });
+
+    const body = {
+      message: targetUser
+        ? 'Invitation sent.'
+        : 'Invitation created. Share the code with the recipient.',
+      invitation: serializeInvitation(invitation),
+    };
+    if (!targetUser) body.code = code;
+
+    return res.status(201).json(body);
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ error: 'A pending invitation already exists.' });
+    }
+    return next(error);
+  }
+}
+
+async function respondToInvitation(req, res, next, action) {
+  try {
+    const identifier = req.params.id || (req.body && req.body.code);
+    const invitation = await findInvitation(identifier, res);
+    if (!invitation) return undefined;
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid access token.' });
+    }
+
+    if (String(invitation.inviter) === String(user._id)) {
+      return res.status(400).json({ error: 'You cannot respond to your own invitation.' });
+    }
+
+    if (!isInvitee(invitation, user)) {
+      return res.status(403).json({ error: 'This invitation is not for you.' });
+    }
+
+    if (invitation.status !== 'pending') {
+      return res.status(409).json({ error: 'This invitation has already been answered.' });
+    }
+
+    if (invitation.expiresAt <= new Date()) {
+      invitation.status = 'expired';
+      invitation.respondedAt = new Date();
+      await invitation.save();
+      return res.status(410).json({ error: 'This invitation has expired.' });
+    }
+
+    invitation.inviteeUser = user._id;
+    invitation.respondedAt = new Date();
+
+    if (action === 'reject') {
+      invitation.status = 'rejected';
+      await invitation.save();
+      return res.json({
+        message: 'Invitation rejected.',
+        invitation: serializeInvitation(invitation),
+      });
+    }
+
+    let circle = await FamilyCircle.findOne({ owner: invitation.inviter });
+    if (
+      circle &&
+      circle.members.some(
+        (member) => String(member.user) === String(user._id),
+      )
+    ) {
+      return res.status(409).json({ error: 'This user is already in your Family Circle.' });
+    }
+
+    if (!circle) {
+      circle = await FamilyCircle.create({
+        owner: invitation.inviter,
+        members: [{ user: user._id }],
+      });
+    } else {
+      circle.members.push({ user: user._id });
+      await circle.save();
+    }
+
+    invitation.status = 'accepted';
+    await invitation.save();
+
+    const completed = await syncCompletionStatus(invitation.inviter);
+    const populated = await FamilyCircle.findById(circle._id).populate(
+      'members.user',
+      'fullName email phone',
+    );
+
+    return res.json({
+      message: 'Invitation accepted.',
+      invitation: serializeInvitation(invitation),
+      familyCircleCompleted: completed,
+      familyCircle: serializeCircle(populated, completed),
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+function acceptInvitation(req, res, next) {
+  return respondToInvitation(req, res, next, 'accept');
+}
+
+function rejectInvitation(req, res, next) {
+  return respondToInvitation(req, res, next, 'reject');
+}
+
+function acceptInvitationByCode(req, res, next) {
+  const { value, errors } = validateInvitationCode(req.body);
+  if (errors.length > 0) return validationFailed(res, errors);
+  req.body.code = value.code;
+  return respondToInvitation(req, res, next, 'accept');
+}
+
+function rejectInvitationByCode(req, res, next) {
+  const { value, errors } = validateInvitationCode(req.body);
+  if (errors.length > 0) return validationFailed(res, errors);
+  req.body.code = value.code;
+  return respondToInvitation(req, res, next, 'reject');
+}
+
+async function getFamilyCircle(req, res, next) {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid access token.' });
+    }
+
+    const circle = await FamilyCircle.findOne({ owner: req.user._id }).populate(
+      'members.user',
+      'fullName email phone',
+    );
+
+    return res.json(serializeCircle(circle, user.familyCircleCompleted));
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function getStatus(req, res, next) {
+  try {
+    const completed = await syncCompletionStatus(req.user._id);
+    const circle = await FamilyCircle.findOne({ owner: req.user._id });
+
+    return res.json({
+      familyCircleCompleted: completed,
+      acceptedContacts: circle ? circle.members.length : 0,
+      requirement: 'At least one accepted emergency contact.',
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function getPendingInvitations(req, res, next) {
+  try {
+    const invitations = await Invitation.find({
+      inviter: req.user._id,
+      status: 'pending',
+      expiresAt: { $gt: new Date() },
+    }).sort({ createdAt: -1 });
+
+    return res.json({ invitations: invitations.map(serializeInvitation) });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function getReceivedInvitations(req, res, next) {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid access token.' });
+    }
+
+    const or = [{ inviteeUser: user._id }];
+    if (user.email) or.push({ inviteeEmail: user.email });
+    if (user.phone) or.push({ inviteePhone: user.phone });
+
+    const invitations = await Invitation.find({
+      status: 'pending',
+      expiresAt: { $gt: new Date() },
+      $or: or,
+    }).sort({ createdAt: -1 });
+
+    return res.json({ invitations: invitations.map(serializeInvitation) });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function removeMember(req, res, next) {
+  try {
+    const circle = await FamilyCircle.findOne({ owner: req.user._id });
+    if (!circle) {
+      return res.status(404).json({ error: 'Family Circle not found.' });
+    }
+
+    const memberIndex = circle.members.findIndex(
+      (member) => String(member.user) === req.params.userId,
+    );
+    if (memberIndex === -1) {
+      return res.status(404).json({ error: 'Family member not found.' });
+    }
+
+    circle.members.splice(memberIndex, 1);
+    await circle.save();
+
+    await Invitation.updateMany(
+      {
+        inviter: req.user._id,
+        inviteeUser: req.params.userId,
+        status: 'pending',
+      },
+      { $set: { status: 'cancelled', respondedAt: new Date() } },
+    );
+
+    const completed = await syncCompletionStatus(req.user._id);
+    return res.json({
+      message: 'Family member removed.',
+      familyCircleCompleted: completed,
+      familyCircle: serializeCircle(circle, completed),
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function cancelInvitation(req, res, next) {
+  try {
+    const invitation = await Invitation.findOne({
+      _id: req.params.id,
+      inviter: req.user._id,
+    });
+    if (!invitation) {
+      return res.status(404).json({ error: 'Invitation not found.' });
+    }
+    if (invitation.status !== 'pending') {
+      return res.status(409).json({ error: 'This invitation has already been answered.' });
+    }
+
+    invitation.status = 'cancelled';
+    invitation.respondedAt = new Date();
+    await invitation.save();
+
+    return res.json({
+      message: 'Invitation cancelled.',
+      invitation: serializeInvitation(invitation),
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = {
+  sendInvitation,
+  acceptInvitation,
+  rejectInvitation,
+  acceptInvitationByCode,
+  rejectInvitationByCode,
+  getFamilyCircle,
+  getStatus,
+  getPendingInvitations,
+  getReceivedInvitations,
+  removeMember,
+  cancelInvitation,
+};
+</file>
+
+<file path="src/controllers/reports.controller.js">
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+const Report = require('../models/Report');
+const { uploadsDir } = require('../config/upload');
+const {
+  validateReportPayload,
+  validateReportUpdatePayload,
+} = require('../validators/report.validator');
+
+function serialize(report) {
+  return {
+    _id: report._id,
+    reportId: report.reportId,
+    type: report.type,
+    status: report.status,
+    name: report.name,
+    description: report.description,
+    latitude: report.latitude,
+    longitude: report.longitude,
+    photoPaths: report.photoPaths,
+    photoUrls: report.photoUrls,
+    createdAt: report.createdAt,
+    updatedAt: report.updatedAt,
+    syncStatus: report.syncStatus,
+    ...(report.userId ? { userId: String(report.userId) } : {}),
+  };
+}
+
+function canModifyReport(req, res, report) {
+  if (!report.userId) return true;
+
+  if (!req.user) {
+    res.status(401).json({
+      error: 'Authentication is required to modify this report.',
+    });
+    return false;
+  }
+
+  if (String(report.userId) !== String(req.user._id)) {
+    res.status(403).json({ error: 'You do not own this report.' });
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * Best-effort removal of image files referenced by a report. Missing files are
+ * ignored so a cleanup failure never blocks the API response.
+ */
+async function removeUploadedFiles(references) {
+  for (const reference of references) {
+    const filename = path.basename(String(reference));
+    if (!filename) continue;
+
+    try {
+      await fs.promises.unlink(path.join(uploadsDir, filename));
+    } catch (_) {
+      // Already gone or not removable; nothing else to do.
+    }
+  }
+}
+
+function validationFailed(res, errors) {
+  return res.status(400).json({ error: 'Invalid report.', details: errors });
+}
+
+/**
+ * POST /api/reports
+ *
+ * Creates an emergency report. A client-supplied `reportId` acts as an
+ * idempotency key, so retrying the same request updates that report instead of
+ * creating duplicates (this keeps the Flutter connection test's fixed ID safe).
+ */
+async function createReport(req, res, next) {
+  const { value, errors } = validateReportPayload(req.body);
+
+  if (errors.length > 0) {
+    return validationFailed(res, errors);
+  }
+
+  if (!value.reportId) {
+    value.reportId = crypto.randomUUID();
+  }
+
+  const { reportId, ...fields } = value;
+
+  if (req.user) {
+    fields.userId = req.user._id;
+  }
+
+  try {
+    const existing = await Report.findOne({ reportId });
+    if (existing && !canModifyReport(req, res, existing)) {
+      return undefined;
+    }
+
+    const report = await Report.findOneAndUpdate(
+      { reportId },
+      { $set: fields, $setOnInsert: { reportId } },
+      {
+        new: true,
+        upsert: true,
+        runValidators: true,
+        setDefaultsOnInsert: true,
+      },
+    );
+
+    return res.status(201).json(serialize(report));
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * GET /api/reports
+ * Returns every report, newest first.
+ */
+async function listReports(req, res, next) {
+  try {
+    const reports = await Report.find().sort({ createdAt: -1 });
+    return res.json(reports.map(serialize));
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * GET /api/reports/:id
+ * Returns one report by its MongoDB `_id`.
+ */
+async function getReport(req, res, next) {
+  try {
+    const report = await Report.findById(req.params.id);
+
+    if (!report) {
+      return res.status(404).json({ error: 'Report not found.' });
+    }
+
+    return res.json(serialize(report));
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * PUT /api/reports/:id
+ * Updates the supplied fields of an existing report and returns the updated
+ * document. `reportId` cannot be changed.
+ */
+async function updateReport(req, res, next) {
+  const { value, errors } = validateReportUpdatePayload(req.body);
+
+  if (errors.length > 0) {
+    return validationFailed(res, errors);
+  }
+
+  try {
+    const existing = await Report.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Report not found.' });
+    }
+    if (!canModifyReport(req, res, existing)) return undefined;
+
+    const report = await Report.findByIdAndUpdate(
+      req.params.id,
+      { $set: value },
+      { new: true, runValidators: true },
+    );
+
+    return res.json(serialize(report));
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * POST /api/reports/:id/images
+ *
+ * Accepts multipart/form-data with one or more files in the `photos` field.
+ * Files are written to disk and only their public URLs are stored on the
+ * report document in MongoDB.
+ */
+async function uploadReportImages(req, res, next) {
+  const files = req.files || [];
+
+  if (files.length === 0) {
+    return res.status(400).json({
+      error:
+        'No images uploaded. Send files in the "photos" field of a multipart/form-data request.',
+    });
+  }
+
+  try {
+    const report = await Report.findById(req.params.id);
+
+    if (!report) {
+      await removeUploadedFiles(files.map((file) => file.filename));
+      return res.status(404).json({ error: 'Report not found.' });
+    }
+
+    if (!canModifyReport(req, res, report)) {
+      await removeUploadedFiles(files.map((file) => file.filename));
+      return undefined;
+    }
+
+    const photoUrls = files.map((file) => `/uploads/${file.filename}`);
+    report.photoUrls.push(...photoUrls);
+
+    try {
+      await report.save();
+    } catch (error) {
+      await removeUploadedFiles(photoUrls);
+      return next(error);
+    }
+
+    return res.status(201).json({
+      message: 'Images uploaded.',
+      photoUrls,
+      report: serialize(report),
+    });
+  } catch (error) {
+    await removeUploadedFiles(files.map((file) => file.filename));
+    return next(error);
+  }
+}
+
+/**
+ * DELETE /api/reports/:id
+ * Removes one report by its MongoDB `_id`, including its uploaded images.
+ */
+async function deleteReport(req, res, next) {
+  try {
+    const report = await Report.findById(req.params.id);
+
+    if (!report) {
+      return res.status(404).json({ error: 'Report not found.' });
+    }
+    if (!canModifyReport(req, res, report)) return undefined;
+
+    await Report.findByIdAndDelete(req.params.id);
+    await removeUploadedFiles(report.photoUrls || []);
+
+    return res.json({
+      message: 'Report deleted.',
+      _id: report._id,
+      reportId: report.reportId,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = {
+  createReport,
+  listReports,
+  getReport,
+  updateReport,
+  uploadReportImages,
+  deleteReport,
+};
+</file>
+
+<file path="src/middleware/authenticate.js">
+const jwt = require('jsonwebtoken');
+
+const User = require('../models/User');
+const { verifyAccessToken } = require('../config/tokens');
+
+function extractBearerToken(req) {
+  const header = req.headers.authorization;
+  if (typeof header !== 'string') return null;
+
+  const [scheme, token] = header.trim().split(/\s+/);
+  if (!scheme || scheme.toLowerCase() !== 'bearer' || !token) return null;
+  return token;
+}
+
+async function authenticate(req, res, next) {
+  const token = extractBearerToken(req);
+  if (!token) {
+    return res.status(401).json({ error: 'Authentication required.' });
+  }
+
+  let payload;
+  try {
+    payload = verifyAccessToken(token);
+  } catch (error) {
+    if (error instanceof jwt.TokenExpiredError) {
+      return res.status(401).json({ error: 'Access token expired.' });
+    }
+    return res.status(401).json({ error: 'Invalid access token.' });
+  }
+
+  try {
+    const user = await User.findById(payload.sub);
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid access token.' });
+    }
+
+    req.user = { _id: user._id, role: user.role };
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function optionalAuthenticate(req, res, next) {
+  const token = extractBearerToken(req);
+  if (!token) return next();
+
+  try {
+    const payload = verifyAccessToken(token);
+    const user = await User.findById(payload.sub);
+    if (user) {
+      req.user = { _id: user._id, role: user.role };
+    }
+  } catch (_) {
+    // Public endpoints stay usable with an absent, invalid or expired token.
+  }
+
+  return next();
+}
+
+module.exports = { authenticate, optionalAuthenticate };
+</file>
+
+<file path="src/middleware/errorHandler.js">
+// eslint-disable-next-line no-unused-vars
+function errorHandler(error, req, res, next) {
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  if (error.name === 'ValidationError') {
+    const details = Object.values(error.errors).map((issue) => issue.message);
+    return res.status(400).json({ error: 'Invalid request.', details });
+  }
+
+  if (error.name === 'CastError') {
+    return res.status(400).json({
+      error: `Invalid value for "${error.path}".`,
+    });
+  }
+
+  if (error.name === 'MulterError') {
+    const messages = {
+      LIMIT_FILE_SIZE: 'Each image must be 10 MB or smaller.',
+      LIMIT_FILE_COUNT: 'Too many images. A maximum of 10 is allowed.',
+      LIMIT_UNEXPECTED_FILE: 'Unexpected file field. Use "photos".',
+    };
+
+    return res.status(400).json({
+      error: messages[error.code] || 'Image upload failed.',
+    });
+  }
+
+  if (error.status && error.status < 500) {
+    return res.status(error.status).json({ error: error.message });
+  }
+
+  if (error.code === 11000) {
+    if (error.model === 'Report') {
+      return res.status(409).json({
+        error: 'A report with this reportId already exists.',
+      });
+    }
+    if (error.model === 'User') {
+      return res.status(409).json({
+        error: 'An account with this email or phone number already exists.',
+      });
+    }
+    return res.status(409).json({ error: 'This record already exists.' });
+  }
+
+  console.error(error);
+  return res.status(500).json({ error: 'Internal server error.' });
+}
+
+module.exports = errorHandler;
+</file>
+
+<file path="src/middleware/notFound.js">
+function notFound(req, res) {
+  res.status(404).json({
+    error: `Route not found: ${req.method} ${req.originalUrl}`,
+  });
+}
+
+module.exports = notFound;
+</file>
+
+<file path="src/middleware/requestLogger.js">
+function requestLogger(req, res, next) {
+  const startedAt = Date.now();
+
+  res.on('finish', () => {
+    const durationMs = Date.now() - startedAt;
+    console.log(
+      `${req.method} ${req.originalUrl} -> ${res.statusCode} (${durationMs}ms)`,
+    );
+  });
+
+  next();
+}
+
+module.exports = requestLogger;
+</file>
+
+<file path="src/middleware/validateIdParam.js">
+const mongoose = require('mongoose');
+
+function validateIdParam(param = 'id', label = 'id') {
+  return function validateId(req, res, next) {
+    if (!mongoose.isValidObjectId(req.params[param])) {
+      return res.status(400).json({ error: `Invalid ${label}.` });
+    }
+    return next();
+  };
+}
+
+module.exports = validateIdParam;
+</file>
+
+<file path="src/middleware/validateObjectId.js">
+const mongoose = require('mongoose');
+
+function validateObjectId(req, res, next) {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid report id.' });
+  }
+
+  return next();
+}
+
+module.exports = validateObjectId;
+</file>
+
+<file path="src/models/FamilyCircle.js">
+const mongoose = require('mongoose');
+
+const familyCircleSchema = new mongoose.Schema(
+  {
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      unique: true,
+    },
+    members: [
+      {
+        user: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'User',
+          required: true,
+        },
+        addedAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
+  },
+  { timestamps: true },
+);
+
+const FamilyCircle = mongoose.model('FamilyCircle', familyCircleSchema);
+
+module.exports = FamilyCircle;
+</file>
+
+<file path="src/models/Invitation.js">
+const mongoose = require('mongoose');
+
+const invitationSchema = new mongoose.Schema(
+  {
+    inviter: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    inviteeUser: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    inviteeEmail: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      default: undefined,
+    },
+    inviteePhone: {
+      type: String,
+      trim: true,
+      default: undefined,
+    },
+    codeHash: {
+      type: String,
+      required: true,
+      unique: true,
+    },
+    status: {
+      type: String,
+      enum: ['pending', 'accepted', 'rejected', 'cancelled', 'expired'],
+      default: 'pending',
+      required: true,
+    },
+    expiresAt: {
+      type: Date,
+      required: true,
+    },
+    respondedAt: {
+      type: Date,
+      default: null,
+    },
+  },
+  { timestamps: true },
+);
+
+invitationSchema.index({ inviter: 1, status: 1 });
+invitationSchema.index({ inviteeUser: 1, status: 1 });
+invitationSchema.index({ inviteeEmail: 1, status: 1 });
+invitationSchema.index({ inviteePhone: 1, status: 1 });
+invitationSchema.index(
+  { inviter: 1, inviteeUser: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'pending', inviteeUser: { $type: 'objectId' } },
+  },
+);
+invitationSchema.index(
+  { inviter: 1, inviteeEmail: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'pending', inviteeEmail: { $type: 'string' } },
+  },
+);
+invitationSchema.index(
+  { inviter: 1, inviteePhone: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'pending', inviteePhone: { $type: 'string' } },
+  },
+);
+
+const Invitation = mongoose.model('Invitation', invitationSchema);
+
+module.exports = Invitation;
+</file>
+
+<file path="src/models/RefreshSession.js">
+const mongoose = require('mongoose');
+
+const refreshSessionSchema = new mongoose.Schema(
+  {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    jti: {
+      type: String,
+      required: true,
+      unique: true,
+    },
+    tokenHash: {
+      type: String,
+      required: true,
+      unique: true,
+    },
+    expiresAt: {
+      type: Date,
+      required: true,
+    },
+    revokedAt: {
+      type: Date,
+      default: null,
+    },
+  },
+  { timestamps: true },
+);
+
+refreshSessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+const RefreshSession = mongoose.model('RefreshSession', refreshSessionSchema);
+
+module.exports = RefreshSession;
+</file>
+
+<file path="src/models/Report.js">
+const mongoose = require('mongoose');
+
+// Field names mirror exactly what the Flutter app writes to Hive, so the same
+// payload can be sent to the API without renaming anything client-side.
+const reportSchema = new mongoose.Schema(
+  {
+    reportId: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
+    type: {
+      type: String,
+      required: true,
+      enum: ['landslide', 'flood', 'earthquake', 'fire'],
+    },
+    status: {
+      type: String,
+      required: true,
+      enum: ['safe', 'emergency'],
+    },
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 60,
+    },
+    description: {
+      type: String,
+      default: '',
+      maxlength: 500,
+    },
+    latitude: {
+      type: Number,
+      default: null,
+      min: -90,
+      max: 90,
+    },
+    longitude: {
+      type: Number,
+      default: null,
+      min: -180,
+      max: 180,
+    },
+    photoPaths: {
+      type: [String],
+      default: [],
+    },
+    photoUrls: {
+      type: [String],
+      default: [],
+    },
+    createdAt: {
+      type: Date,
+      required: true,
+    },
+    syncStatus: {
+      type: String,
+      enum: ['pending', 'synced'],
+      default: 'pending',
+    },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
+  },
+  {
+    // `createdAt` is supplied by the Flutter app (its real report time), so only
+    // manage `updatedAt` automatically.
+    timestamps: { createdAt: false, updatedAt: 'updatedAt' },
+  },
+);
+
+reportSchema.index({ createdAt: -1 });
+
+const Report = mongoose.model('Report', reportSchema);
+
+module.exports = Report;
+</file>
+
+<file path="src/models/User.js">
+const mongoose = require('mongoose');
+
+const userSchema = new mongoose.Schema(
+  {
+    fullName: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 100,
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    password: {
+      type: String,
+      required: true,
+      select: false,
+    },
+    phone: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+      default: undefined,
+    },
+    role: {
+      type: String,
+      enum: ['user'],
+      default: 'user',
+      required: true,
+    },
+    familyCircleCompleted: {
+      type: Boolean,
+      default: false,
+      required: true,
+    },
+  },
+  { timestamps: true },
+);
+
+const User = mongoose.model('User', userSchema);
+
+module.exports = User;
+</file>
+
+<file path="src/routes/auth.routes.js">
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+
+const {
+  register,
+  login,
+  refresh,
+  logout,
+  me,
+} = require('../controllers/auth.controller');
+const { authenticate } = require('../middleware/authenticate');
+
+const router = express.Router();
+
+const authLimiter = rateLimit({
+  windowMs: Number(process.env.AUTH_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+  max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many authentication attempts. Try again later.' },
+});
+
+router.post('/register', authLimiter, register);
+router.post('/login', authLimiter, login);
+router.post('/refresh', authLimiter, refresh);
+router.post('/logout', authLimiter, logout);
+router.get('/me', authenticate, me);
+
+module.exports = router;
+</file>
+
+<file path="src/routes/familyCircle.routes.js">
+const express = require('express');
+
+const {
+  sendInvitation,
+  acceptInvitation,
+  rejectInvitation,
+  acceptInvitationByCode,
+  rejectInvitationByCode,
+  getFamilyCircle,
+  getStatus,
+  getPendingInvitations,
+  getReceivedInvitations,
+  removeMember,
+  cancelInvitation,
+} = require('../controllers/familyCircle.controller');
+const { authenticate } = require('../middleware/authenticate');
+const validateIdParam = require('../middleware/validateIdParam');
+
+const router = express.Router();
+
+router.use(authenticate);
+
+router.get('/', getFamilyCircle);
+router.get('/status', getStatus);
+router.get('/invitations/pending', getPendingInvitations);
+router.get('/invitations/received', getReceivedInvitations);
+router.post('/invitations', sendInvitation);
+router.post('/invitations/accept', acceptInvitationByCode);
+router.post('/invitations/reject', rejectInvitationByCode);
+router.post('/invitations/:id/accept', validateIdParam('id', 'invitation id'), acceptInvitation);
+router.post('/invitations/:id/reject', validateIdParam('id', 'invitation id'), rejectInvitation);
+router.delete('/invitations/:id', validateIdParam('id', 'invitation id'), cancelInvitation);
+router.delete('/members/:userId', validateIdParam('userId', 'user id'), removeMember);
+
+module.exports = router;
+</file>
+
+<file path="src/routes/reports.routes.js">
+const express = require('express');
+
+const {
+  createReport,
+  listReports,
+  getReport,
+  updateReport,
+  uploadReportImages,
+  deleteReport,
+} = require('../controllers/reports.controller');
+const { upload } = require('../config/upload');
+const validateObjectId = require('../middleware/validateObjectId');
+const { optionalAuthenticate } = require('../middleware/authenticate');
+
+const router = express.Router();
+
+router.post('/', optionalAuthenticate, createReport);
+router.get('/', listReports);
+router.get('/:id', validateObjectId, getReport);
+router.put('/:id', validateObjectId, optionalAuthenticate, updateReport);
+router.post(
+  '/:id/images',
+  validateObjectId,
+  optionalAuthenticate,
+  upload.array('photos', 10),
+  uploadReportImages,
+);
+router.delete('/:id', validateObjectId, optionalAuthenticate, deleteReport);
+
+module.exports = router;
+</file>
+
+<file path="src/validators/auth.validator.js">
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function isPlainObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function normalizeEmail(value) {
+  if (typeof value !== 'string') return null;
+  const email = value.trim().toLowerCase();
+  if (email.length === 0 || email.length > 254 || !EMAIL_PATTERN.test(email)) {
+    return null;
+  }
+  return email;
+}
+
+function normalizePhone(value) {
+  if (typeof value !== 'string') return null;
+  const compact = value.trim().replace(/[\s\-().]/g, '');
+  if (!/^\+?\d{7,15}$/.test(compact)) return null;
+  return compact;
+}
+
+function validateRegisterPayload(body) {
+  if (!isPlainObject(body)) {
+    return { value: null, errors: ['Request body must be a JSON object.'] };
+  }
+
+  const errors = [];
+  const value = {};
+
+  if (
+    typeof body.fullName !== 'string' ||
+    body.fullName.trim().length < 2 ||
+    body.fullName.trim().length > 100
+  ) {
+    errors.push('"fullName" must be between 2 and 100 characters.');
+  } else {
+    value.fullName = body.fullName.trim();
+  }
+
+  const email = normalizeEmail(body.email);
+  if (!email) {
+    errors.push('"email" must be a valid email address.');
+  } else {
+    value.email = email;
+  }
+
+  if (
+    typeof body.password !== 'string' ||
+    body.password.length < 8 ||
+    body.password.length > 128
+  ) {
+    errors.push('"password" must be between 8 and 128 characters.');
+  } else if (body.password !== body.confirmPassword) {
+    errors.push('"confirmPassword" must match "password".');
+  } else {
+    value.password = body.password;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(body, 'role')) {
+    errors.push('"role" cannot be supplied during registration.');
+  }
+
+  if (
+    body.phone !== undefined &&
+    body.phone !== null &&
+    body.phone !== ''
+  ) {
+    const phone = normalizePhone(body.phone);
+    if (!phone) {
+      errors.push('"phone" must be a valid phone number.');
+    } else {
+      value.phone = phone;
+    }
+  }
+
+  return { value: errors.length === 0 ? value : null, errors };
+}
+
+function validateLoginPayload(body) {
+  if (!isPlainObject(body)) {
+    return { value: null, errors: ['Request body must be a JSON object.'] };
+  }
+
+  const errors = [];
+  const email = normalizeEmail(body.email);
+  if (!email) errors.push('"email" must be a valid email address.');
+
+  if (typeof body.password !== 'string' || body.password.length === 0) {
+    errors.push('"password" is required.');
+  }
+
+  if (errors.length > 0) {
+    return { value: null, errors };
+  }
+
+  return { value: { email, password: body.password }, errors: [] };
+}
+
+function validateTokenPayload(body) {
+  if (!isPlainObject(body)) {
+    return { value: null, errors: ['Request body must be a JSON object.'] };
+  }
+
+  if (typeof body.refreshToken !== 'string' || body.refreshToken.length === 0) {
+    return {
+      value: null,
+      errors: ['"refreshToken" is required.'],
+    };
+  }
+
+  return { value: { refreshToken: body.refreshToken }, errors: [] };
+}
+
+function validateInvitationTarget(body) {
+  if (!isPlainObject(body)) {
+    return { value: null, errors: ['Request body must be a JSON object.'] };
+  }
+
+  const hasEmail =
+    Object.prototype.hasOwnProperty.call(body, 'email') &&
+    body.email !== undefined &&
+    body.email !== null &&
+    body.email !== '';
+  const hasPhone =
+    Object.prototype.hasOwnProperty.call(body, 'phone') &&
+    body.phone !== undefined &&
+    body.phone !== null &&
+    body.phone !== '';
+
+  if (hasEmail === hasPhone) {
+    return {
+      value: null,
+      errors: ['Supply exactly one of "email" or "phone".'],
+    };
+  }
+
+  if (hasEmail) {
+    const email = normalizeEmail(body.email);
+    if (!email) {
+      return { value: null, errors: ['"email" must be a valid email address.'] };
+    }
+    return { value: { email }, errors: [] };
+  }
+
+  const phone = normalizePhone(body.phone);
+  if (!phone) {
+    return { value: null, errors: ['"phone" must be a valid phone number.'] };
+  }
+  return { value: { phone }, errors: [] };
+}
+
+function validateInvitationCode(body) {
+  if (!isPlainObject(body)) {
+    return { value: null, errors: ['Request body must be a JSON object.'] };
+  }
+
+  if (
+    typeof body.code !== 'string' ||
+    body.code.trim().length < 16 ||
+    body.code.trim().length > 200
+  ) {
+    return { value: null, errors: ['"code" must be a valid invitation code.'] };
+  }
+
+  return { value: { code: body.code.trim() }, errors: [] };
+}
+
+module.exports = {
+  isPlainObject,
+  normalizeEmail,
+  normalizePhone,
+  validateRegisterPayload,
+  validateLoginPayload,
+  validateTokenPayload,
+  validateInvitationTarget,
+  validateInvitationCode,
+};
+</file>
+
+<file path="src/validators/report.validator.js">
+const DISASTER_TYPES = ['landslide', 'flood', 'earthquake', 'fire'];
+const STATUSES = ['safe', 'emergency'];
+const SYNC_STATUSES = ['pending', 'synced'];
+
+const UPDATE_FIELDS = [
+  'type',
+  'status',
+  'name',
+  'description',
+  'latitude',
+  'longitude',
+  'photoPaths',
+  'createdAt',
+  'syncStatus',
+];
+
+function isPlainObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function validateType(value, out, errors, required) {
+  if (value === undefined) {
+    if (required) errors.push('"type" is required.');
+    return;
+  }
+  if (typeof value !== 'string' || !DISASTER_TYPES.includes(value)) {
+    errors.push(`"type" must be one of: ${DISASTER_TYPES.join(', ')}.`);
+    return;
+  }
+  out.type = value;
+}
+
+function validateStatus(value, out, errors, required) {
+  if (value === undefined) {
+    if (required) errors.push('"status" is required.');
+    return;
+  }
+  if (typeof value !== 'string' || !STATUSES.includes(value)) {
+    errors.push(`"status" must be one of: ${STATUSES.join(', ')}.`);
+    return;
+  }
+  out.status = value;
+}
+
+function validateName(value, out, errors, required) {
+  if (value === undefined) {
+    if (required) errors.push('"name" is required.');
+    return;
+  }
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    errors.push('"name" is required.');
+    return;
+  }
+  if (value.trim().length > 60) {
+    errors.push('"name" must be 60 characters or fewer.');
+    return;
+  }
+  out.name = value.trim();
+}
+
+function validateDescription(value, out, errors, defaultEmpty) {
+  if (value === undefined) {
+    if (defaultEmpty) out.description = '';
+    return;
+  }
+  if (value === null) {
+    out.description = '';
+    return;
+  }
+  if (typeof value !== 'string') {
+    errors.push('"description" must be a string.');
+    return;
+  }
+  if (value.length > 500) {
+    errors.push('"description" must be 500 characters or fewer.');
+    return;
+  }
+  out.description = value;
+}
+
+function validateCoordinate(key, value, min, max, out, errors, defaultNull) {
+  if (value === undefined) {
+    if (defaultNull) out[key] = null;
+    return;
+  }
+  if (value === null) {
+    out[key] = null;
+    return;
+  }
+  if (!isFiniteNumber(value) || value < min || value > max) {
+    errors.push(`"${key}" must be a number between ${min} and ${max}.`);
+    return;
+  }
+  out[key] = value;
+}
+
+function validatePhotoPaths(value, out, errors, defaultEmpty) {
+  if (value === undefined) {
+    if (defaultEmpty) out.photoPaths = [];
+    return;
+  }
+  if (value === null) {
+    out.photoPaths = [];
+    return;
+  }
+  if (!Array.isArray(value) || !value.every((id) => typeof id === 'string')) {
+    errors.push('"photoPaths" must be an array of strings.');
+    return;
+  }
+  out.photoPaths = value;
+}
+
+function validateCreatedAt(value, out, errors, required) {
+  if (value === undefined) {
+    if (required) errors.push('"createdAt" is required.');
+    return;
+  }
+  const createdAt = new Date(value);
+  if (value === null || Number.isNaN(createdAt.getTime())) {
+    errors.push('"createdAt" must be a valid ISO-8601 date.');
+    return;
+  }
+  out.createdAt = createdAt;
+}
+
+function validateSyncStatus(value, out, errors, defaultPending) {
+  if (value === undefined) {
+    if (defaultPending) out.syncStatus = 'pending';
+    return;
+  }
+  if (value === null) {
+    out.syncStatus = 'pending';
+    return;
+  }
+  if (
+    typeof value !== 'string' ||
+    !SYNC_STATUSES.includes(value)
+  ) {
+    errors.push(`"syncStatus" must be one of: ${SYNC_STATUSES.join(', ')}.`);
+    return;
+  }
+  out.syncStatus = value;
+}
+
+function validateReportId(value, out, errors) {
+  if (value === undefined || value === null) return;
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    errors.push('"reportId" must be a non-empty string when provided.');
+    return;
+  }
+  out.reportId = value.trim();
+}
+
+/**
+ * Validates and normalises a full report payload used by POST /api/reports.
+ *
+ * Returns `{ value, errors }`. When `errors` is empty, `value` is safe to store.
+ */
+function validateReportPayload(body) {
+  if (!isPlainObject(body)) {
+    return { value: null, errors: ['Request body must be a JSON object.'] };
+  }
+
+  const errors = [];
+  const value = {};
+
+  validateType(body.type, value, errors, true);
+  validateStatus(body.status, value, errors, true);
+  validateName(body.name, value, errors, true);
+  validateDescription(body.description, value, errors, true);
+  validateCoordinate('latitude', body.latitude, -90, 90, value, errors, true);
+  validateCoordinate(
+    'longitude',
+    body.longitude,
+    -180,
+    180,
+    value,
+    errors,
+    true,
+  );
+  validatePhotoPaths(body.photoPaths, value, errors, true);
+  validateCreatedAt(body.createdAt, value, errors, true);
+  validateSyncStatus(body.syncStatus, value, errors, true);
+  validateReportId(body.reportId, value, errors);
+
+  return { value: errors.length === 0 ? value : null, errors };
+}
+
+/**
+ * Validates a partial report payload used by PUT /api/reports/:id.
+ *
+ * Only the fields present in the body are validated and returned. `reportId`
+ * is immutable and is rejected when supplied.
+ */
+function validateReportUpdatePayload(body) {
+  if (!isPlainObject(body)) {
+    return { value: null, errors: ['Request body must be a JSON object.'] };
+  }
+
+  const errors = [];
+  const value = {};
+
+  if (Object.prototype.hasOwnProperty.call(body, 'reportId')) {
+    errors.push('"reportId" cannot be updated.');
+  }
+
+  validateType(body.type, value, errors, false);
+  validateStatus(body.status, value, errors, false);
+  validateName(body.name, value, errors, false);
+  validateDescription(body.description, value, errors, false);
+  validateCoordinate('latitude', body.latitude, -90, 90, value, errors, false);
+  validateCoordinate(
+    'longitude',
+    body.longitude,
+    -180,
+    180,
+    value,
+    errors,
+    false,
+  );
+  validatePhotoPaths(body.photoPaths, value, errors, false);
+  validateCreatedAt(body.createdAt, value, errors, false);
+  validateSyncStatus(body.syncStatus, value, errors, false);
+
+  const providedFields = UPDATE_FIELDS.filter((field) =>
+    Object.prototype.hasOwnProperty.call(body, field),
+  );
+
+  if (providedFields.length === 0 && errors.length === 0) {
+    errors.push('No fields to update.');
+  }
+
+  return { value: errors.length === 0 ? value : null, errors };
+}
+
+module.exports = {
+  validateReportPayload,
+  validateReportUpdatePayload,
+  DISASTER_TYPES,
+  STATUSES,
+  SYNC_STATUSES,
+};
+</file>
+
+<file path="src/app.js">
+const path = require('path');
+const express = require('express');
+const cors = require('cors');
+
+const reportsRoutes = require('./routes/reports.routes');
+const authRoutes = require('./routes/auth.routes');
+const familyCircleRoutes = require('./routes/familyCircle.routes');
+const requestLogger = require('./middleware/requestLogger');
+const notFound = require('./middleware/notFound');
+const errorHandler = require('./middleware/errorHandler');
+
+const app = express();
+
+app.use(cors());
+app.use(express.json({ limit: '1mb' }));
+app.use(requestLogger);
+
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
+
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api/family-circle', familyCircleRoutes);
+app.use('/api/reports', reportsRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;
+</file>
+
+<file path="src/server.js">
+require('dotenv').config();
+
+const app = require('./app');
+const { connectDatabase } = require('./config/db');
+
+const PORT = process.env.PORT || 3000;
+
+async function start() {
+  try {
+    await connectDatabase();
+
+    app.listen(PORT, () => {
+      console.log(`Surakshya Sanchaya API listening on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error('Failed to start server:', error.message);
+    process.exit(1);
+  }
+}
+
+start();
+</file>
+
+<file path="tests/api.test.js">
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
+const request = require('supertest');
+
+process.env.JWT_ACCESS_SECRET = 'test-access-secret-that-is-long-enough-123456';
+process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-that-is-long-enough-123456';
+process.env.ACCESS_TOKEN_TTL = '15m';
+process.env.REFRESH_TOKEN_TTL = '7d';
+process.env.AUTH_RATE_LIMIT_MAX = '1000';
+process.env.MONGODB_URI = `mongodb://127.0.0.1:27017/surakshya_auth_test_${Date.now()}`;
+
+const app = require('../src/app');
+const { connectDatabase } = require('../src/config/db');
+const { uploadsDir } = require('../src/config/upload');
+
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+function bearer(token) {
+  return { Authorization: `Bearer ${token}` };
+}
+
+async function registerUser(fullName, email, phone) {
+  const body = { fullName, email, password: 'Password123!', confirmPassword: 'Password123!' };
+  if (phone) body.phone = phone;
+
+  const res = await request(app).post('/api/auth/register').send(body);
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  return res.body;
+}
+
+function reportPayload() {
+  return {
+    type: 'flood',
+    status: 'emergency',
+    name: 'Postman Reporter',
+    description: 'River overflowing near the bridge.',
+    latitude: 27.7172,
+    longitude: 85.324,
+    photoPaths: ['1712345678901234_0'],
+    createdAt: new Date().toISOString(),
+    syncStatus: 'pending',
+  };
+}
+
+test('authentication, family circle and preserved report/upload flows', async (t) => {
+  await connectDatabase();
+  const tempFiles = [];
+  const uploadedFiles = [];
+
+  try {
+    let userA;
+    let userB;
+    let userC;
+    let userE;
+    let tokensA;
+    let tokensB;
+
+    await t.test('1-4: registration, duplicate rejection, login and protected routes', async () => {
+      userA = await registerUser('Aarav Sharma', `aarav.${Date.now()}@example.com`);
+      assert.equal(userA.user.role, 'user');
+      assert.equal(userA.user.familyCircleCompleted, false);
+      assert.equal(userA.user.password, undefined);
+      assert.ok(userA.accessToken && userA.refreshToken);
+
+      const duplicate = await request(app)
+        .post('/api/auth/register')
+        .send({
+          fullName: 'Duplicate User',
+          email: userA.user.email,
+          password: 'Password123!',
+          confirmPassword: 'Password123!',
+        });
+      assert.equal(duplicate.status, 409);
+
+      const badConfirm = await request(app)
+        .post('/api/auth/register')
+        .send({
+          fullName: 'Bad Confirm',
+          email: `bad.${Date.now()}@example.com`,
+          password: 'Password123!',
+          confirmPassword: 'SomethingElse123!',
+        });
+      assert.equal(badConfirm.status, 400);
+
+      const login = await request(app)
+        .post('/api/auth/login')
+        .send({ email: userA.user.email, password: 'Password123!' });
+      assert.equal(login.status, 200, JSON.stringify(login.body));
+      assert.ok(login.body.accessToken && login.body.refreshToken);
+      tokensA = login.body;
+
+      const badLogin = await request(app)
+        .post('/api/auth/login')
+        .send({ email: userA.user.email, password: 'WrongPassword123!' });
+      assert.equal(badLogin.status, 401);
+
+      const noToken = await request(app).get('/api/auth/me');
+      assert.equal(noToken.status, 401);
+
+      const withToken = await request(app)
+        .get('/api/auth/me')
+        .set(bearer(tokensA.accessToken));
+      assert.equal(withToken.status, 200);
+      assert.equal(withToken.body.user.email, userA.user.email);
+
+      const circleNoToken = await request(app).get('/api/family-circle');
+      assert.equal(circleNoToken.status, 401);
+    });
+
+    await t.test('5-8: expired access token, rotation, logout and revocation', async () => {
+      const expired = jwt.sign(
+        { sub: userA.user.id, role: 'user', type: 'access' },
+        process.env.JWT_ACCESS_SECRET,
+        { algorithm: 'HS256', expiresIn: '-1s' },
+      );
+
+      const expiredRes = await request(app).get('/api/auth/me').set(bearer(expired));
+      assert.equal(expiredRes.status, 401);
+      assert.equal(expiredRes.body.error, 'Access token expired.');
+
+      const refreshed = await request(app)
+        .post('/api/auth/refresh')
+        .send({ refreshToken: tokensA.refreshToken });
+      assert.equal(refreshed.status, 200, JSON.stringify(refreshed.body));
+      assert.notEqual(refreshed.body.refreshToken, tokensA.refreshToken);
+      assert.ok(refreshed.body.accessToken);
+
+      const replay = await request(app)
+        .post('/api/auth/refresh')
+        .send({ refreshToken: tokensA.refreshToken });
+      assert.equal(replay.status, 401);
+
+      tokensA = refreshed.body;
+
+      const logout = await request(app)
+        .post('/api/auth/logout')
+        .send({ refreshToken: tokensA.refreshToken });
+      assert.equal(logout.status, 200);
+
+      const revoked = await request(app)
+        .post('/api/auth/refresh')
+        .send({ refreshToken: tokensA.refreshToken });
+      assert.equal(revoked.status, 401);
+
+      const relogin = await request(app)
+        .post('/api/auth/login')
+        .send({ email: userA.user.email, password: 'Password123!' });
+      assert.equal(relogin.status, 200);
+      tokensA = relogin.body;
+    });
+
+    await t.test('9-11: invitations, acceptance, rejection and duplicates', async () => {
+      userB = await registerUser('Bikash Thapa', `bikash.${Date.now()}@example.com`);
+      userC = await registerUser('Chaya Gurung', `chaya.${Date.now()}@example.com`);
+      tokensB = {
+        accessToken: userB.accessToken,
+        refreshToken: userB.refreshToken,
+      };
+
+      const inviteB = await request(app)
+        .post('/api/family-circle/invitations')
+        .set(bearer(tokensA.accessToken))
+        .send({ email: userB.user.email });
+      assert.equal(inviteB.status, 201, JSON.stringify(inviteB.body));
+      assert.equal(inviteB.body.invitation.inviteeUserId, userB.user.id);
+
+      const acceptB = await request(app)
+        .post(`/api/family-circle/invitations/${inviteB.body.invitation.id}/accept`)
+        .set(bearer(tokensB.accessToken))
+        .send({});
+      assert.equal(acceptB.status, 200, JSON.stringify(acceptB.body));
+      assert.equal(acceptB.body.familyCircleCompleted, true);
+
+      const meA = await request(app)
+        .get('/api/auth/me')
+        .set(bearer(tokensA.accessToken));
+      assert.equal(meA.body.user.familyCircleCompleted, true);
+
+      const loginA = await request(app)
+        .post('/api/auth/login')
+        .send({ email: userA.user.email, password: 'Password123!' });
+      assert.equal(loginA.status, 200);
+      assert.equal(loginA.body.user.familyCircleCompleted, true);
+      tokensA = loginA.body;
+
+      const duplicateMember = await request(app)
+        .post('/api/family-circle/invitations')
+        .set(bearer(tokensA.accessToken))
+        .send({ email: userB.user.email });
+      assert.equal(duplicateMember.status, 409);
+
+      const selfInvite = await request(app)
+        .post('/api/family-circle/invitations')
+        .set(bearer(tokensA.accessToken))
+        .send({ email: userA.user.email });
+      assert.equal(selfInvite.status, 400);
+
+      const duplicatePending = await request(app)
+        .post('/api/family-circle/invitations')
+        .set(bearer(tokensA.accessToken))
+        .send({ email: `pending.${Date.now()}@example.com` });
+      assert.equal(duplicatePending.status, 201);
+      const duplicateAgain = await request(app)
+        .post('/api/family-circle/invitations')
+        .set(bearer(tokensA.accessToken))
+        .send({ email: duplicatePending.body.invitation.inviteeEmail });
+      assert.equal(duplicateAgain.status, 409);
+
+      const inviteC = await request(app)
+        .post('/api/family-circle/invitations')
+        .set(bearer(tokensA.accessToken))
+        .send({ email: userC.user.email });
+      assert.equal(inviteC.status, 201);
+
+      const rejectC = await request(app)
+        .post(`/api/family-circle/invitations/${inviteC.body.invitation.id}/reject`)
+        .set(bearer(userC.accessToken))
+        .send({});
+      assert.equal(rejectC.status, 200);
+      assert.equal(rejectC.body.invitation.status, 'rejected');
+
+      const unauthorizedAccept = await request(app)
+        .post(`/api/family-circle/invitations/${inviteC.body.invitation.id}/accept`)
+        .set(bearer(tokensB.accessToken))
+        .send({});
+      assert.equal(unauthorizedAccept.status, 403);
+
+      const pending = await request(app)
+        .get('/api/family-circle/invitations/pending')
+        .set(bearer(tokensA.accessToken));
+      assert.equal(pending.status, 200);
+      assert.ok(pending.body.invitations.length >= 1);
+    });
+
+    await t.test('12: code invitation, retrieval and removal', async () => {
+      const phone = `+98${Date.now().toString().slice(-9)}`;
+      const invite_by_phone = await request(app)
+        .post('/api/family-circle/invitations')
+        .set(bearer(tokensA.accessToken))
+        .send({ phone });
+      assert.equal(invite_by_phone.status, 201, JSON.stringify(invite_by_phone.body));
+      assert.ok(invite_by_phone.body.code);
+
+      userE = await registerUser(
+        'Elena Karki',
+        `elena.${Date.now()}@example.com`,
+        phone,
+      );
+
+      const received = await request(app)
+        .get('/api/family-circle/invitations/received')
+        .set(bearer(userE.accessToken));
+      assert.equal(received.status, 200);
+      assert.ok(
+        received.body.invitations.some(
+          (invitation) => invitation.inviteePhone === phone,
+        ),
+      );
+
+      const acceptByCode = await request(app)
+        .post('/api/family-circle/invitations/accept')
+        .set(bearer(userE.accessToken))
+        .send({ code: invite_by_phone.body.code });
+      assert.equal(acceptByCode.status, 200, JSON.stringify(acceptByCode.body));
+
+      const circle = await request(app)
+        .get('/api/family-circle')
+        .set(bearer(tokensA.accessToken));
+      assert.equal(circle.status, 200);
+      assert.equal(circle.body.count, 2);
+      assert.ok(circle.body.members.some((member) => member.email === userB.user.email));
+      assert.ok(circle.body.members.some((member) => member.email === userE.user.email));
+
+      const status = await request(app)
+        .get('/api/family-circle/status')
+        .set(bearer(tokensA.accessToken));
+      assert.equal(status.body.familyCircleCompleted, true);
+      assert.equal(status.body.acceptedContacts, 2);
+
+      const removeB = await request(app)
+        .delete(`/api/family-circle/members/${userB.user.id}`)
+        .set(bearer(tokensA.accessToken));
+      assert.equal(removeB.status, 200);
+      assert.equal(removeB.body.familyCircleCompleted, true);
+
+      const removeE = await request(app)
+        .delete(`/api/family-circle/members/${userE.user.id}`)
+        .set(bearer(tokensA.accessToken));
+      assert.equal(removeE.status, 200);
+      assert.equal(removeE.body.familyCircleCompleted, false);
+
+      const forbiddenRemoval = await request(app)
+        .delete(`/api/family-circle/members/${userB.user.id}`)
+        .set(bearer(tokensB.accessToken));
+      assert.equal(forbiddenRemoval.status, 404);
+    });
+
+    await t.test('13: existing report and image flows remain compatible', async () => {
+      const created = await request(app).post('/api/reports').send(reportPayload());
+      assert.equal(created.status, 201, JSON.stringify(created.body));
+      assert.equal(created.body.userId, undefined);
+      const reportId = created.body._id;
+
+      const listed = await request(app).get('/api/reports');
+      assert.equal(listed.status, 200);
+      assert.ok(Array.isArray(listed.body));
+
+      const fetched = await request(app).get(`/api/reports/${reportId}`);
+      assert.equal(fetched.status, 200);
+
+      const updated = await request(app)
+        .put(`/api/reports/${reportId}`)
+        .send({ status: 'safe', description: 'Updated from Postman.' });
+      assert.equal(updated.status, 200);
+      assert.equal(updated.body.status, 'safe');
+
+      const tempFile = path.join(os.tmpdir(), `surakshya-test-${Date.now()}.png`);
+      fs.writeFileSync(tempFile, PNG);
+      tempFiles.push(tempFile);
+
+      const uploaded = await request(app)
+        .post(`/api/reports/${reportId}/images`)
+        .attach('photos', tempFile);
+      assert.equal(uploaded.status, 201, JSON.stringify(uploaded.body));
+      const photoUrl = uploaded.body.photoUrls[0];
+      uploadedFiles.push(path.join(uploadsDir, path.basename(photoUrl)));
+
+      const image = await request(app).get(photoUrl);
+      assert.equal(image.status, 200);
+      assert.match(image.headers['content-type'], /image\/png/);
+
+      const deleted = await request(app).delete(`/api/reports/${reportId}`);
+      assert.equal(deleted.status, 200);
+      assert.equal(fs.existsSync(uploadedFiles[uploadedFiles.length - 1]), false);
+
+      const invalidId = await request(app).get('/api/reports/not-a-valid-id');
+      assert.equal(invalidId.status, 400);
+      assert.equal(invalidId.body.error, 'Invalid report id.');
+    });
+
+    await t.test('14: authenticated reports get ownership checks', async () => {
+      const created = await request(app)
+        .post('/api/reports')
+        .set(bearer(tokensA.accessToken))
+        .send(reportPayload());
+      assert.equal(created.status, 201);
+      assert.equal(created.body.userId, userA.user.id);
+      const reportId = created.body._id;
+
+      const forbidden = await request(app)
+        .put(`/api/reports/${reportId}`)
+        .set(bearer(tokensB.accessToken))
+        .send({ status: 'safe' });
+      assert.equal(forbidden.status, 403);
+
+      const anonymousForbidden = await request(app)
+        .put(`/api/reports/${reportId}`)
+        .send({ status: 'safe' });
+      assert.equal(anonymousForbidden.status, 401);
+
+      const allowed = await request(app)
+        .put(`/api/reports/${reportId}`)
+        .set(bearer(tokensA.accessToken))
+        .send({ status: 'safe' });
+      assert.equal(allowed.status, 200);
+
+      const deletedByOther = await request(app)
+        .delete(`/api/reports/${reportId}`)
+        .set(bearer(tokensB.accessToken));
+      assert.equal(deletedByOther.status, 403);
+
+      const deletedByOwner = await request(app)
+        .delete(`/api/reports/${reportId}`)
+        .set(bearer(tokensA.accessToken));
+      assert.equal(deletedByOwner.status, 200);
+    });
+  } finally {
+    for (const file of [...tempFiles, ...uploadedFiles]) {
+      try {
+        fs.unlinkSync(file);
+      } catch (_) {
+        // Already removed.
+      }
+    }
+    await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  }
+});
+</file>
+
+<file path=".env.example">
+# Port the Express server listens on.
+PORT=3000
+
+# MongoDB connection string.
+MONGODB_URI=mongodb://127.0.0.1:27017/surakshya_sanchaya
+
+# Generate each secret with: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+JWT_ACCESS_SECRET=replace-with-a-random-access-token-secret-at-least-32-characters
+JWT_REFRESH_SECRET=replace-with-a-different-random-refresh-token-secret-at-least-32-characters
+
+# Token lifetimes (jsonwebtoken durations).
+ACCESS_TOKEN_TTL=15m
+REFRESH_TOKEN_TTL=7d
+
+# Auth rate limit per IP.
+AUTH_RATE_LIMIT_WINDOW_MS=900000
+AUTH_RATE_LIMIT_MAX=20
+
+# Invitation code lifetime in days.
+INVITATION_TTL_DAYS=7
+</file>
+
+<file path=".gitignore">
+node_modules/
+.env
+*.log
+npm-debug.log*
+coverage/
+uploads/
+</file>
+
+<file path="package.json">
+{
+  "name": "surakshya-sanchaya-backend",
+  "version": "1.0.0",
+  "description": "Backend API for the Surakshya Sanchaya disaster safety application.",
+  "private": true,
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.9.5",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
+}
+</file>
+
+<file path="POSTMAN_GUIDE.md">
+# Testing the Surakshya Sanchaya API with Postman
+
+This guide walks through every endpoint, including image upload, and explains
+how to confirm the data really reached MongoDB.
+
+The importable collection is:
+
+`postman/SurakshyaSanchaya.postman_collection.json`
+
+## 1. Prerequisites
+
+- MongoDB is running and `backend/.env` has a valid `MONGODB_URI`.
+- Backend dependencies are installed (`npm install` in `backend`).
+- The API is running:
+
+```powershell
+cd D:\FYP\SurakshyaSanchaya\backend
+npm start
+```
+
+Expected terminal output:
+
+```
+Connecting to MongoDB...
+MongoDB connected
+Surakshya Sanchaya API listening on http://localhost:3000
+```
+
+Leave that terminal open. Every request is logged there as
+`METHOD /path -> status (durationMs)`.
+
+## 2. Import the collection
+
+1. Open Postman.
+2. **Import** -> **File** -> select
+   `backend/postman/SurakshyaSanchaya.postman_collection.json`.
+3. Open the **Surakshya Sanchaya API** collection.
+
+### Collection variables
+
+| Variable    | Value                     | Purpose                             |
+| ----------- | ------------------------- | ----------------------------------- |
+| `baseUrl`   | `http://localhost:3000`   | API address                         |
+| `reportId`  | *(empty)*                 | Set automatically by **Create Report** |
+| `photoUrl`  | *(empty)*                 | Set automatically by **Upload Report Images** |
+
+You usually do not edit `reportId` or `photoUrl`; the collection's test scripts
+fill them from responses. Only change `baseUrl` if the API runs elsewhere.
+
+## 3. Run order
+
+Run the folders top to bottom. The collection is ordered so each request has
+the data it needs:
+
+1. **Health** -> `GET /api/health`
+2. **Reports**
+   - Create Report
+   - List Reports
+   - Get Report by ID
+   - Update Report
+3. **Images**
+   - Upload Report Images
+   - Get Uploaded Image
+4. **Cleanup & Validation**
+   - Delete Report
+   - Create Report - Invalid Body
+   - Get Report - Invalid ObjectId
+
+To run everything at once: select the collection -> **Run** -> **Run Surakshya
+Sanchaya API**. All tests should pass.
+
+> **Important:** run **Create Report** first. It stores the Mongo `_id` in
+> `{{reportId}}`, which the Get, Update, Upload and Delete requests use.
+
+## 4. Endpoint reference
+
+### Health
+
+`GET {{baseUrl}}/api/health`
+
+No headers or body.
+
+Expected `200`:
+
+```json
+{ "status": "ok" }
+```
+
+### Create a report
+
+`POST {{baseUrl}}/api/reports`
+
+Header: `Content-Type: application/json`
+
+Body:
+
+```json
+{
+  "type": "flood",
+  "status": "emergency",
+  "name": "Sita Sharma",
+  "description": "River overflowing near the bridge.",
+  "latitude": 27.7172,
+  "longitude": 85.324,
+  "photoPaths": ["1712345678901234_0"],
+  "createdAt": "2026-12-04T10:15:00.000Z",
+  "syncStatus": "pending"
+}
+```
+
+- `type`: `landslide`, `flood`, `earthquake`, or `fire`.
+- `status`: `safe` or `emergency`.
+- `name`: required, max 60 characters.
+- `description`: optional, max 500 characters.
+- `latitude` / `longitude`: nullable, range-checked.
+- `photoPaths`: device-local photo IDs from Flutter (not file bytes).
+- `createdAt`: required ISO date from the client.
+- `reportId`: optional idempotency key; the server generates one if omitted.
+
+Expected `201`:
+
+```json
+{
+  "_id": "6750f...",
+  "reportId": "4f2c...",
+  "type": "flood",
+  "status": "emergency",
+  "name": "Sita Sharma",
+  "description": "River overflowing near the bridge.",
+  "latitude": 27.7172,
+  "longitude": 85.324,
+  "photoPaths": ["1712345678901234_0"],
+  "photoUrls": [],
+  "createdAt": "2026-12-04T10:15:00.000Z",
+  "updatedAt": "2026-12-04T10:16:00.000Z",
+  "syncStatus": "pending"
+}
+```
+
+The test script saves `_id` into `{{reportId}}` automatically.
+
+### List reports
+
+`GET {{baseUrl}}/api/reports`
+
+Expected `200`: an array of reports, newest first by `createdAt`.
+
+### Get one report
+
+`GET {{baseUrl}}/api/reports/{{reportId}}`
+
+Expected `200`: the matching report.
+Expected `400` with `{ "error": "Invalid report id." }` for a malformed id.
+Expected `404` with `{ "error": "Report not found." }` for an unknown id.
+
+### Update a report
+
+`PUT {{baseUrl}}/api/reports/{{reportId}}`
+
+Header: `Content-Type: application/json`
+
+Body (send only the fields to change):
+
+```json
+{
+  "status": "safe",
+  "description": "Updated from Postman.",
+  "latitude": 27.718
+}
+```
+
+Expected `200`: the updated report with a fresh `updatedAt`.
+Expected `400` when the body is empty or invalid.
+
+`reportId` is immutable.
+
+### Upload images
+
+`POST {{baseUrl}}/api/reports/{{reportId}}/images`
+
+In Postman:
+
+1. **Body** -> **form-data**.
+2. Add a key named `photos` and set its type to **File**.
+3. Select one or more JPEG, PNG or WebP files (max 10 files, 10 MB each).
+4. Do **not** add a `Content-Type` header manually; Postman sets the multipart
+   boundary for you.
+
+Expected `201`:
+
+```json
+{
+  "message": "Images uploaded.",
+  "photoUrls": ["/uploads/1796407100061-c1e149e7-....png"],
+  "report": {
+    "_id": "6750f...",
+    "photoUrls": ["/uploads/1796407100061-c1e149e7-....png"],
+    "...": "..."
+  }
+}
+```
+
+The test script saves the first URL into `{{photoUrl}}`.
+
+Expected `400` when no file is sent, the file type is unsupported, or a limit is
+exceeded. Expected `404` when the report does not exist (the uploaded files are
+cleaned up).
+
+### View an uploaded image
+
+`GET {{baseUrl}}{{photoUrl}}`
+
+Example: `http://localhost:3000/uploads/1796407100061-c1e149e7-....png`
+
+Expected `200` with an `image/*` content type.
+
+You can also paste that URL into a browser.
+
+### Delete a report
+
+`DELETE {{baseUrl}}/api/reports/{{reportId}}`
+
+Expected `200`:
+
+```json
+{
+  "message": "Report deleted.",
+  "_id": "6750f...",
+  "reportId": "4f2c..."
+}
+```
+
+This also deletes the report's uploaded files from `backend/uploads/`.
+
+### Validation checks
+
+- `POST /api/reports` with `{ "type": "storm", "latitude": 200 }` ->
+  `400` with `error` and a non-empty `details` array.
+- `GET /api/reports/not-a-valid-id` -> `400` with
+  `{ "error": "Invalid report id." }`.
+
+## 5. Confirm the data in MongoDB
+
+You do not need to trust the HTTP response alone.
+
+### Option A: `mongosh`
+
+```powershell
+mongosh "mongodb://127.0.0.1:27017/surakshya_sanchaya"
+```
+
+Then:
+
+```javascript
+db.reports.find().sort({ createdAt: -1 }).pretty()
+db.reports.findOne({ _id: ObjectId("PASTE_THE_ID_FROM_POSTMAN") })
+```
+
+Check that:
+
+- One document exists per created report.
+- `createdAt` matches the value sent by the client.
+- `updatedAt` changed after the PUT request.
+- After uploading, `photoUrls` contains `/uploads/...` paths and no image
+  binary data is stored in the document.
+
+### Option B: MongoDB Compass
+
+Connect to `mongodb://127.0.0.1:27017`, open the
+`surakshya_sanchaya` database, then the `reports` collection.
+
+### Option C: HTTP
+
+`GET /api/reports` and `GET /api/reports/:id` read directly from MongoDB, so a
+successful response after a restart is another confirmation.
+
+## 6. Check the uploaded files on disk
+
+Uploaded files are stored in `backend/uploads/`:
+
+```powershell
+Get-ChildItem D:\FYP\SurakshyaSanchaya\backend\uploads
+```
+
+After deleting the report, the referenced files should be gone.
+
+## 7. How this maps to the Flutter app
+
+- Flutter saves each photo locally and stores only its ID in `photoPaths`
+  (native: `<appDocuments>/report_photos/<id>.jpg`; web: IndexedDB
+  `surakshya_photos`).
+- The backend stores those IDs plus its own `photoUrls` for uploaded files.
+- The upload request uses the `photos` multipart field and returns URLs; it does
+  not change the app's local `photoPaths`.
+- Uploading the actual image bytes from inside the app is the remaining client
+  wiring step. The API and Postman flow are ready for it.
+
+## 8. What was verified
+
+The full flow was executed against a real MongoDB instance
+(`mongodb-memory-server`) with real HTTP requests and a real file upload:
+
+```
+SUMMARY: 20/20 passed
+```
+
+The importable collection itself was also executed end-to-end with Newman:
+
+```
+NEWMAN SUMMARY: 10 requests, 21 assertions, 0 failed, 0 failures
+```
+
+Covered: health, valid create, Mongo persistence, list, get by id, invalid id,
+update, empty update rejection, upload with no file, multipart upload, file on
+disk, `photoUrls` persistence, static image serving, delete with file cleanup,
+report removal, and `404` after delete.
+
+## 9. Authentication and Family Circle
+
+Import `postman/AuthFamilyCircle.postman_collection.json` in addition to the
+original collection. The original report/image collection is unchanged and does
+not need a token.
+
+### Variables
+
+| Variable       | Set automatically by                  | Purpose                     |
+| -------------- | ------------------------------------- | --------------------------- |
+| `baseUrl`      | *(edit manually if needed)*           | API address                 |
+| `userAEmail`   | **Register User A** pre-request       | Unique inviter email        |
+| `userBEmail`   | **Register User B** pre-request       | Unique recipient email      |
+| `userAId`      | **Register User A** / **Login User A**| Inviter user ID             |
+| `userAAccess`  | Register / login / refresh requests   | Inviter access token        |
+| `userARefresh` | Register / login / refresh requests   | Inviter refresh token       |
+| `userBAccess`  | **Register User B**                   | Recipient access token      |
+| `invitationId` | **Send Invitation by Email**          | Invitation to accept/reject |
+| `code`         | **Send Invitation by Phone**          | Code for unregistered user  |
+| `invitePhone`  | **Send Invitation by Phone**          | Phone for later registration|
+
+Run the new collection's folders top to bottom:
+
+1. **Auth**
+   - Register User A — stores ID and tokens.
+   - Register Duplicate — expects `409`.
+   - Login User A — stores fresh tokens.
+   - Get Current User — shows `familyCircleCompleted: false`.
+   - Refresh Access Token — rotates tokens and stores the new pair.
+   - Reuse Old Refresh Token — expects `401`.
+   - Logout — revokes the current refresh session.
+   - Refresh After Logout — expects `401`.
+   - Login User A Again — restores tokens for later requests.
+2. **Family Circle**
+   - Register User B.
+   - Send Invitation by Email — stores `invitationId`.
+   - Duplicate Invitation and Self Invitation — expect `409` and `400`.
+   - Pending/Received Invitations — confirm visibility.
+   - Accept Invitation — as User B; sets the inviter's status to `true`.
+   - Get Family Circle and Get Setup Status — confirm one accepted contact.
+   - Register User C, Send Invitation to C, Reject Invitation — as User C.
+   - Remove Member — removes User B; status becomes `false`.
+   - Send Invitation by Phone — stores `code` for an unregistered number.
+   - Register User D with that phone and Accept by Code.
+   - Cancel Invitation — optional cleanup.
+3. **Reports With Auth**
+   - Create Authenticated Report — response includes `userId`.
+   - Other User Cannot Update — expects `403`.
+   - Owner Updates and Deletes — expects `200`.
+
+### Example: register
+
+`POST {{baseUrl}}/api/auth/register`
+
+```json
+{
+  "fullName": "Aarav Sharma",
+  "email": "{{userAEmail}}",
+  "password": "Password123!",
+  "confirmPassword": "Password123!"
+}
+```
+
+Expected `201` with `user`, `accessToken`, `refreshToken` and `expiresIn`.
+`role` is always `user`; `confirmPassword` is never returned.
+
+### Example: send invitation
+
+`POST {{baseUrl}}/api/family-circle/invitations`
+
+Header: `Authorization: Bearer {{userAAccess}}`
+
+```json
+{ "email": "{{userBEmail}}" }
+```
+
+Expected `201` with the `invitation` object. Use `phone` instead of `email` for
+a registered user found by phone; for an unregistered number the response also
+contains `code`.
+
+### Example: accept by code
+
+`POST {{baseUrl}}/api/family-circle/invitations/accept`
+
+Header: `Authorization: Bearer {{userDAccess}}`
+
+```json
+{ "code": "{{code}}" }
+```
+
+Expected `200`; the inviter now has one accepted emergency contact.
+
+### Example: protected route without a token
+
+`GET {{baseUrl}}/api/auth/me` with no Authorization header returns `401` with
+
+```json
+{ "error": "Authentication required." }
+```
+
+### Authentication changes for the original report collection
+
+The original collection still works unchanged. When you optionally add an
+`Authorization: Bearer {{userAAccess}}` header to `POST /api/reports`, the
+stored report gains a `userId`. To update, upload images for, or delete that
+report you must use the same user's access token; otherwise the API returns
+`401` (no token) or `403` (different user). Anonymous reports keep the old
+behaviour.
+
+## 10. Troubleshooting
+
+| Symptom | Cause / fix |
+| --- | --- |
+| `ECONNREFUSED` | Backend is not running, or `baseUrl`/port is wrong. |
+| `MONGODB_URI is required` | `.env` is missing or `MONGODB_URI` is not set. |
+| Mongo connection error | MongoDB is not running, or the URI/port is wrong. |
+| `400 Invalid report id.` | `{{reportId}}` is empty; run **Create Report** first. |
+| Upload returns `No images uploaded` | No file selected under the `photos` key. |
+| Upload returns `Unsupported image type` | Use JPEG, PNG or WebP. |
+| File > 10 MB rejected | Each image must be 10 MB or smaller. |
+| More than 10 files rejected | Send at most 10 files per upload. |
+| `JWT_ACCESS_SECRET must be set...` | Add the secrets from `.env.example` to `.env` and restart. |
+| `401 Invalid access token.` | Use a current access token; refresh it with `/api/auth/refresh`. |
+| `401 Invalid or expired refresh token.` | The refresh session was used, expired or revoked; log in again. |
+| `429 Too many authentication attempts` | Wait for the rate-limit window or raise `AUTH_RATE_LIMIT_MAX` in `.env`. |
+| `403 You do not own this report.` | Use the token of the user who created that report. |
+
+CORS does not apply to Postman. It only affects the Flutter web app in Chrome.
+</file>
+
+<file path="README.md">
+# Surakshya Sanchaya Backend
+
+Node.js + Express + MongoDB API for the Surakshya Sanchaya Flutter app.
+
+The backend now provides:
+
+- Authentication with bcrypt password hashing, short-lived JWT access tokens,
+  hashed refresh tokens with rotation and revocation.
+- Family Circle emergency contacts with invitations, invitation codes,
+  acceptance/rejection, member removal and setup status.
+- Existing emergency report CRUD and multipart image uploads (endpoints and
+  payloads preserved).
+
+## Requirements
+
+- Node.js 18 or newer
+- A running MongoDB instance (local or Atlas)
+
+## Setup
+
+```powershell
+cd backend
+Copy-Item .env.example .env
+npm install
+npm start
+```
+
+Generate both JWT secrets with:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Use two different values for `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`.
+
+## Environment variables
+
+| Variable                   | Purpose                                           |
+| -------------------------- | ------------------------------------------------- |
+| `PORT`                     | Express port (default `3000`)                     |
+| `MONGODB_URI`              | MongoDB connection string                         |
+| `JWT_ACCESS_SECRET`        | Secret used to sign access tokens (32+ chars)     |
+| `JWT_REFRESH_SECRET`       | Secret used to sign refresh tokens (32+ chars)    |
+| `ACCESS_TOKEN_TTL`         | Access token lifetime (default `15m`)             |
+| `REFRESH_TOKEN_TTL`        | Refresh token lifetime (default `7d`)             |
+| `AUTH_RATE_LIMIT_WINDOW_MS`| Auth rate-limit window in ms (default `900000`)   |
+| `AUTH_RATE_LIMIT_MAX`      | Auth requests per IP per window (default `20`)    |
+| `INVITATION_TTL_DAYS`      | Invitation code lifetime in days (default `7`)    |
+
+Secrets are read from `.env` only. No token, password or secret is logged.
+
+## New dependencies
+
+- `bcryptjs` — password hashing
+- `jsonwebtoken` — signed access/refresh tokens
+- `express-rate-limit` — rate limiting for auth endpoints
+- `supertest` (dev) — HTTP integration tests
+
+## Authentication endpoints
+
+### `POST /api/auth/register`
+
+```json
+{
+  "fullName": "Aarav Sharma",
+  "email": "aarav@example.com",
+  "phone": "+9779800000000",
+  "password": "Password123!",
+  "confirmPassword": "Password123!"
+}
+```
+
+- `phone` is optional; it allows later Family Circle invitations by phone.
+- `role` cannot be supplied. New accounts always get `role: "user"`.
+- `confirmPassword` is validated but never stored.
+- `201` returns:
+
+```json
+{
+  "message": "Account created.",
+  "user": {
+    "id": "6750f...",
+    "fullName": "Aarav Sharma",
+    "email": "aarav@example.com",
+    "phone": "+9779800000000",
+    "role": "user",
+    "familyCircleCompleted": false
+  },
+  "accessToken": "<jwt>",
+  "refreshToken": "<jwt>",
+  "expiresIn": "15m"
+}
+```
+
+Errors: `400` for invalid fields or mismatched confirmation, `409` for a
+duplicate email/phone.
+
+### `POST /api/auth/login`
+
+```json
+{ "email": "aarav@example.com", "password": "Password123!" }
+```
+
+`200` returns the same `user`, `accessToken`, `refreshToken` and `expiresIn`
+shape as registration (without `message`). Incorrect credentials return `401`
+with `{ "error": "Invalid email or password." }`.
+
+### `GET /api/auth/me`
+
+Header: `Authorization: Bearer <accessToken>`
+
+`200`:
+
+```json
+{
+  "user": {
+    "id": "6750f...",
+    "fullName": "Aarav Sharma",
+    "email": "aarav@example.com",
+    "phone": "+9779800000000",
+    "role": "user",
+    "familyCircleCompleted": false
+  }
+}
+```
+
+Missing, expired or invalid access tokens return `401`.
+
+### `POST /api/auth/refresh`
+
+Rotates the refresh token: the old session is revoked and a new access and
+refresh token pair is returned.
+
+```json
+{ "refreshToken": "<current refresh token>" }
+```
+
+`200` returns `{ "user": {...}, "accessToken": "<jwt>", "refreshToken": "<jwt>", "expiresIn": "15m" }`.
+Replaying an already-used refresh token revokes all active refresh sessions for
+that user and returns `401`.
+
+### `POST /api/auth/logout`
+
+```json
+{ "refreshToken": "<current refresh token>" }
+```
+
+`200` returns `{ "message": "Logged out." }`. The current refresh session is
+revoked; the token cannot be used at `/api/auth/refresh` afterwards.
+
+Only the SHA-256 hash of each refresh token is stored, in the `refreshsessions`
+collection. Raw tokens are never stored.
+
+## Family Circle endpoints
+
+All Family Circle endpoints require `Authorization: Bearer <accessToken>`.
+They are for emergency contacts only — there is no public user search.
+
+### `POST /api/family-circle/invitations`
+
+Send an invitation to a registered account by email or phone:
+
+```json
+{ "email": "bikash@example.com" }
+```
+
+or
+
+```json
+{ "phone": "+9779800000001" }
+```
+
+`201`:
+
+```json
+{
+  "message": "Invitation sent.",
+  "invitation": {
+    "id": "6750f...",
+    "inviterId": "6750e...",
+    "inviteeUserId": "6750d...",
+    "inviteeEmail": "bikash@example.com",
+    "inviteePhone": null,
+    "status": "pending",
+    "expiresAt": "2026-12-26T10:00:00.000Z",
+    "createdAt": "2026-12-19T10:00:00.000Z",
+    "respondedAt": null
+  }
+}
+```
+
+If no registered account matches, the response also contains `code`, a unique
+secure code that expires after `INVITATION_TTL_DAYS`. Share it out-of-band with
+the recipient; only its hash is stored on the server.
+
+Errors: `400` for self-invitations or invalid targets, `409` for duplicates,
+`401` when no/invalid access token is supplied.
+
+### `GET /api/family-circle/invitations/pending`
+
+Returns invitations you sent that are still pending:
+
+```json
+{ "invitations": [{ "id": "...", "status": "pending", "...": "..." }] }
+```
+
+### `GET /api/family-circle/invitations/received`
+
+Returns pending invitations addressed to the authenticated user's email, phone
+or user ID.
+
+### `POST /api/family-circle/invitations/:id/accept`
+
+Accept by invitation ID (registered recipient):
+
+```json
+{}
+```
+
+### `POST /api/family-circle/invitations/:id/reject`
+
+Reject by invitation ID. Both accept/reject return the updated `invitation`.
+Accept also returns the owner's updated `familyCircle` and
+`familyCircleCompleted` flag.
+
+### `POST /api/family-circle/invitations/accept`
+
+Accept an unregistered-recipient code after the recipient has registered:
+
+```json
+{ "code": "<invitation code>" }
+```
+
+### `POST /api/family-circle/invitations/reject`
+
+Reject an invitation by code with the same body.
+
+A recipient can only respond to invitations addressed to them. A user cannot
+respond to their own invitation. Expired or already answered invitations are
+rejected.
+
+### `GET /api/family-circle`
+
+`200`:
+
+```json
+{
+  "ownerId": "6750e...",
+  "members": [
+    {
+      "userId": "6750d...",
+      "fullName": "Bikash Thapa",
+      "email": "bikash@example.com",
+      "phone": null,
+      "addedAt": "2026-12-19T10:05:00.000Z"
+    }
+  ],
+  "count": 1,
+  "familyCircleCompleted": true
+}
+```
+
+### `GET /api/family-circle/status`
+
+```json
+{
+  "familyCircleCompleted": true,
+  "acceptedContacts": 1,
+  "requirement": "At least one accepted emergency contact."
+}
+```
+
+The flag is also included in `/api/auth/me`, login and refresh responses. It is
+set to `true` on the first accepted invitation and back to `false` when the
+last accepted member is removed.
+
+### `DELETE /api/family-circle/members/:userId`
+
+Removes one accepted contact from the authenticated user's own circle only.
+
+```json
+{
+  "message": "Family member removed.",
+  "familyCircleCompleted": false,
+  "familyCircle": { "members": [], "count": 0, "...": "..." }
+}
+```
+
+### `DELETE /api/family-circle/invitations/:id`
+
+Cancels one of the authenticated user's own pending invitations.
+
+## Existing report endpoints (preserved)
+
+- `GET /api/health`
+- `POST /api/reports`
+- `GET /api/reports`
+- `GET /api/reports/:id`
+- `PUT /api/reports/:id`
+- `POST /api/reports/:id/images`
+- `GET /uploads/:filename`
+- `DELETE /api/reports/:id`
+
+Request and response formats are unchanged. Postman tests in the original
+collection continue to work without a token.
+
+Authentication change for reports:
+
+1. Offline/anonymous report creation still works exactly as before.
+2. When a valid access token is supplied, the new report is associated with
+   that user via an optional `userId` field. This field is only returned when
+   present, so anonymous responses are unchanged.
+3. Reports with a `userId` can only be updated, have images uploaded, or be
+   deleted by that same user. Requests without a token receive `401`; other
+   users receive `403`.
+4. Reports without `userId` keep their previous open behaviour.
+5. Image upload still accepts up to 10 JPEG/PNG/WebP files in the `photos`
+   field (10 MB each), stores files in `backend/uploads/` and saves only
+   `/uploads/...` URLs.
+
+## Testing
+
+Automated integration tests cover registration, duplicate registration, login,
+wrong passwords, protected routes, expired tokens, refresh rotation/revocation,
+logout, all Family Circle operations, existing report APIs and image upload:
+
+```powershell
+npm test
+```
+
+The test suite uses a temporary MongoDB database and drops it afterwards. It
+requires a local MongoDB instance.
+
+Postman:
+
+- `postman/SurakshyaSanchaya.postman_collection.json` — original report and
+  image-upload collection (unchanged).
+- `postman/AuthFamilyCircle.postman_collection.json` — new auth and Family
+  Circle examples with variables and test scripts.
+- `POSTMAN_GUIDE.md` — full walkthrough for both collections.
+
+## Honest limitations
+
+- Invitation codes are generated and stored, but the backend does not send
+  email, SMS or push notifications. The inviter must share the code.
+- Session revocation is per refresh session; replaying a rotated refresh token
+  revokes all refresh sessions for that user.
+- There is no admin login, public name-based user search, or Google Nearby
+  Connections integration (all explicitly out of scope).
+- Incoming invitations for an unregistered email/phone are matched to an
+  account only when the new account uses that exact normalized email/phone.
+</file>
+
+</files>

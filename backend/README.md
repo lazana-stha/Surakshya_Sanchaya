@@ -220,8 +220,15 @@ Accept by invitation ID (registered recipient):
 ### `POST /api/family-circle/invitations/:id/reject`
 
 Reject by invitation ID. Both accept/reject return the updated `invitation`.
-Accept also returns the owner's updated `familyCircle` and
-`familyCircleCompleted` flag.
+Accept also returns the inviter's updated `familyCircle` and
+`familyCircleCompleted` flag, plus `recipientUserId` and
+`recipientFamilyCircleCompleted`.
+
+Accepting is reciprocal: both users are added to each other's Family Circle and
+both completion flags are updated. Rejecting adds no membership. Duplicate
+relationships and duplicate pending invitations are rejected; MongoDB
+transactions are used when the deployment supports them, otherwise idempotent
+updates with best-effort compensation are used.
 
 ### `POST /api/family-circle/invitations/accept`
 
@@ -271,17 +278,19 @@ rejected.
 ```
 
 The flag is also included in `/api/auth/me`, login and refresh responses. It is
-set to `true` on the first accepted invitation and back to `false` when the
-last accepted member is removed.
+set to `true` on the first accepted invitation for either user and back to
+`false` when that user's last accepted member is removed.
 
 ### `DELETE /api/family-circle/members/:userId`
 
-Removes one accepted contact from the authenticated user's own circle only.
+Removes the relationship from both users' Family Circles. Only the owner of the
+circle identified by the request can trigger removal.
 
 ```json
 {
   "message": "Family member removed.",
   "familyCircleCompleted": false,
+  "removedMemberFamilyCircleCompleted": false,
   "familyCircle": { "members": [], "count": 0, "...": "..." }
 }
 ```

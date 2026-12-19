@@ -353,12 +353,18 @@ Run the new collection's folders top to bottom:
    - Send Invitation by Email — stores `invitationId`.
    - Duplicate Invitation and Self Invitation — expect `409` and `400`.
    - Pending/Received Invitations — confirm visibility.
-   - Accept Invitation — as User B; sets the inviter's status to `true`.
-   - Get Family Circle and Get Setup Status — confirm one accepted contact.
+   - Accept Invitation — as User B; sets both users' statuses to `true`.
+   - Recipient Circle After Accept and Recipient Setup Status After Accept —
+     confirm User B has User A as an emergency contact.
+   - Get Family Circle and Get Setup Status — confirm User A also has one contact.
    - Register User C, Send Invitation to C, Reject Invitation — as User C.
-   - Remove Member — removes User B; status becomes `false`.
+     Rejection creates no membership for either user.
+   - Remove Member — removes User B from both circles; both statuses become
+     `false` until another contact is accepted.
+   - Recipient Circle After Remove — confirms User A is gone from User B's circle.
    - Send Invitation by Phone — stores `code` for an unregistered number.
    - Register User D with that phone and Accept by Code.
+   - Code Recipient Circle After Accept — confirms reciprocal membership for D.
    - Cancel Invitation — optional cleanup.
 3. **Reports With Auth**
    - Create Authenticated Report — response includes `userId`.
