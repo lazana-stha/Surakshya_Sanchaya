@@ -6,7 +6,7 @@ function errorHandler(error, req, res, next) {
 
   if (error.name === 'ValidationError') {
     const details = Object.values(error.errors).map((issue) => issue.message);
-    return res.status(400).json({ error: 'Invalid report.', details });
+    return res.status(400).json({ error: 'Invalid request.', details });
   }
 
   if (error.name === 'CastError') {
@@ -32,9 +32,17 @@ function errorHandler(error, req, res, next) {
   }
 
   if (error.code === 11000) {
-    return res.status(409).json({
-      error: 'A report with this reportId already exists.',
-    });
+    if (error.model === 'Report') {
+      return res.status(409).json({
+        error: 'A report with this reportId already exists.',
+      });
+    }
+    if (error.model === 'User') {
+      return res.status(409).json({
+        error: 'An account with this email or phone number already exists.',
+      });
+    }
+    return res.status(409).json({ error: 'This record already exists.' });
   }
 
   console.error(error);

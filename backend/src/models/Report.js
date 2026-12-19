@@ -60,6 +60,12 @@ const reportSchema = new mongoose.Schema(
       enum: ['pending', 'synced'],
       default: 'pending',
     },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
   },
   {
     // `createdAt` is supplied by the Flutter app (its real report time), so only

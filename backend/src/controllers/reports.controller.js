@@ -24,7 +24,26 @@ function serialize(report) {
     createdAt: report.createdAt,
     updatedAt: report.updatedAt,
     syncStatus: report.syncStatus,
+    ...(report.userId ? { userId: String(report.userId) } : {}),
   };
+}
+
+function canModifyReport(req, res, report) {
+  if (!report.userId) return true;
+
+  if (!req.user) {
+    res.status(401).json({
+      error: 'Authentication is required to modify this report.',
+    });
+    return false;
+  }
+
+  if (String(report.userId) !== String(req.user._id)) {
+    res.status(403).json({ error: 'You do not own this report.' });
+    return false;
+  }
+
+  return true;
 }
 
 /**
@@ -68,7 +87,16 @@ async function createReport(req, res, next) {
 
   const { reportId, ...fields } = value;
 
+  if (req.user) {
+    fields.userId = req.user._id;
+  }
+
   try {
+    const existing = await Report.findOne({ reportId });
+    if (existing && !canModifyReport(req, res, existing)) {
+      return undefined;
+    }
+
     const report = await Report.findOneAndUpdate(
       { reportId },
       { $set: fields, $setOnInsert: { reportId } },
@@ -130,15 +158,17 @@ async function updateReport(req, res, next) {
   }
 
   try {
+    const existing = await Report.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Report not found.' });
+    }
+    if (!canModifyReport(req, res, existing)) return undefined;
+
     const report = await Report.findByIdAndUpdate(
       req.params.id,
       { $set: value },
       { new: true, runValidators: true },
     );
-
-    if (!report) {
-      return res.status(404).json({ error: 'Report not found.' });
-    }
 
     return res.json(serialize(report));
   } catch (error) {
@@ -171,6 +201,11 @@ async function uploadReportImages(req, res, next) {
       return res.status(404).json({ error: 'Report not found.' });
     }
 
+    if (!canModifyReport(req, res, report)) {
+      await removeUploadedFiles(files.map((file) => file.filename));
+      return undefined;
+    }
+
     const photoUrls = files.map((file) => `/uploads/${file.filename}`);
     report.photoUrls.push(...photoUrls);
 
@@ -198,12 +233,14 @@ async function uploadReportImages(req, res, next) {
  */
 async function deleteReport(req, res, next) {
   try {
-    const report = await Report.findByIdAndDelete(req.params.id);
+    const report = await Report.findById(req.params.id);
 
     if (!report) {
       return res.status(404).json({ error: 'Report not found.' });
     }
+    if (!canModifyReport(req, res, report)) return undefined;
 
+    await Report.findByIdAndDelete(req.params.id);
     await removeUploadedFiles(report.photoUrls || []);
 
     return res.json({

@@ -315,7 +315,116 @@ update, empty update rejection, upload with no file, multipart upload, file on
 disk, `photoUrls` persistence, static image serving, delete with file cleanup,
 report removal, and `404` after delete.
 
-## 9. Troubleshooting
+## 9. Authentication and Family Circle
+
+Import `postman/AuthFamilyCircle.postman_collection.json` in addition to the
+original collection. The original report/image collection is unchanged and does
+not need a token.
+
+### Variables
+
+| Variable       | Set automatically by                  | Purpose                     |
+| -------------- | ------------------------------------- | --------------------------- |
+| `baseUrl`      | *(edit manually if needed)*           | API address                 |
+| `userAEmail`   | **Register User A** pre-request       | Unique inviter email        |
+| `userBEmail`   | **Register User B** pre-request       | Unique recipient email      |
+| `userAId`      | **Register User A** / **Login User A**| Inviter user ID             |
+| `userAAccess`  | Register / login / refresh requests   | Inviter access token        |
+| `userARefresh` | Register / login / refresh requests   | Inviter refresh token       |
+| `userBAccess`  | **Register User B**                   | Recipient access token      |
+| `invitationId` | **Send Invitation by Email**          | Invitation to accept/reject |
+| `code`         | **Send Invitation by Phone**          | Code for unregistered user  |
+| `invitePhone`  | **Send Invitation by Phone**          | Phone for later registration|
+
+Run the new collection's folders top to bottom:
+
+1. **Auth**
+   - Register User A — stores ID and tokens.
+   - Register Duplicate — expects `409`.
+   - Login User A — stores fresh tokens.
+   - Get Current User — shows `familyCircleCompleted: false`.
+   - Refresh Access Token — rotates tokens and stores the new pair.
+   - Reuse Old Refresh Token — expects `401`.
+   - Logout — revokes the current refresh session.
+   - Refresh After Logout — expects `401`.
+   - Login User A Again — restores tokens for later requests.
+2. **Family Circle**
+   - Register User B.
+   - Send Invitation by Email — stores `invitationId`.
+   - Duplicate Invitation and Self Invitation — expect `409` and `400`.
+   - Pending/Received Invitations — confirm visibility.
+   - Accept Invitation — as User B; sets the inviter's status to `true`.
+   - Get Family Circle and Get Setup Status — confirm one accepted contact.
+   - Register User C, Send Invitation to C, Reject Invitation — as User C.
+   - Remove Member — removes User B; status becomes `false`.
+   - Send Invitation by Phone — stores `code` for an unregistered number.
+   - Register User D with that phone and Accept by Code.
+   - Cancel Invitation — optional cleanup.
+3. **Reports With Auth**
+   - Create Authenticated Report — response includes `userId`.
+   - Other User Cannot Update — expects `403`.
+   - Owner Updates and Deletes — expects `200`.
+
+### Example: register
+
+`POST {{baseUrl}}/api/auth/register`
+
+```json
+{
+  "fullName": "Aarav Sharma",
+  "email": "{{userAEmail}}",
+  "password": "Password123!",
+  "confirmPassword": "Password123!"
+}
+```
+
+Expected `201` with `user`, `accessToken`, `refreshToken` and `expiresIn`.
+`role` is always `user`; `confirmPassword` is never returned.
+
+### Example: send invitation
+
+`POST {{baseUrl}}/api/family-circle/invitations`
+
+Header: `Authorization: Bearer {{userAAccess}}`
+
+```json
+{ "email": "{{userBEmail}}" }
+```
+
+Expected `201` with the `invitation` object. Use `phone` instead of `email` for
+a registered user found by phone; for an unregistered number the response also
+contains `code`.
+
+### Example: accept by code
+
+`POST {{baseUrl}}/api/family-circle/invitations/accept`
+
+Header: `Authorization: Bearer {{userDAccess}}`
+
+```json
+{ "code": "{{code}}" }
+```
+
+Expected `200`; the inviter now has one accepted emergency contact.
+
+### Example: protected route without a token
+
+`GET {{baseUrl}}/api/auth/me` with no Authorization header returns `401` with
+
+```json
+{ "error": "Authentication required." }
+```
+
+### Authentication changes for the original report collection
+
+The original collection still works unchanged. When you optionally add an
+`Authorization: Bearer {{userAAccess}}` header to `POST /api/reports`, the
+stored report gains a `userId`. To update, upload images for, or delete that
+report you must use the same user's access token; otherwise the API returns
+`401` (no token) or `403` (different user). Anonymous reports keep the old
+behaviour.
+
+## 10. Troubleshooting
 
 | Symptom | Cause / fix |
 | --- | --- |
@@ -327,5 +436,10 @@ report removal, and `404` after delete.
 | Upload returns `Unsupported image type` | Use JPEG, PNG or WebP. |
 | File > 10 MB rejected | Each image must be 10 MB or smaller. |
 | More than 10 files rejected | Send at most 10 files per upload. |
+| `JWT_ACCESS_SECRET must be set...` | Add the secrets from `.env.example` to `.env` and restart. |
+| `401 Invalid access token.` | Use a current access token; refresh it with `/api/auth/refresh`. |
+| `401 Invalid or expired refresh token.` | The refresh session was used, expired or revoked; log in again. |
+| `429 Too many authentication attempts` | Wait for the rate-limit window or raise `AUTH_RATE_LIMIT_MAX` in `.env`. |
+| `403 You do not own this report.` | Use the token of the user who created that report. |
 
 CORS does not apply to Postman. It only affects the Flutter web app in Chrome.

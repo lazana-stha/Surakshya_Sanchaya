@@ -2,9 +2,14 @@
 
 Node.js + Express + MongoDB API for the Surakshya Sanchaya Flutter app.
 
-This milestone provides full CRUD for emergency reports (`POST`, `GET`, `PUT`,
-`DELETE`) and multipart image uploads. It does not handle authentication,
-offline relay or push notifications.
+The backend now provides:
+
+- Authentication with bcrypt password hashing, short-lived JWT access tokens,
+  hashed refresh tokens with rotation and revocation.
+- Family Circle emergency contacts with invitations, invitation codes,
+  acceptance/rejection, member removal and setup status.
+- Existing emergency report CRUD and multipart image uploads (endpoints and
+  payloads preserved).
 
 ## Requirements
 
@@ -20,114 +25,327 @@ npm install
 npm start
 ```
 
-Edit `.env` if your MongoDB runs elsewhere or you need a different port.
+Generate both JWT secrets with:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Use two different values for `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`.
 
 ## Environment variables
 
-| Variable      | Value in `.env.example`                              |
-| ------------- | ---------------------------------------------------- |
-| `PORT`        | `3000`                                               |
-| `MONGODB_URI` | `mongodb://127.0.0.1:27017/surakshya_sanchaya`       |
+| Variable                   | Purpose                                           |
+| -------------------------- | ------------------------------------------------- |
+| `PORT`                     | Express port (default `3000`)                     |
+| `MONGODB_URI`              | MongoDB connection string                         |
+| `JWT_ACCESS_SECRET`        | Secret used to sign access tokens (32+ chars)     |
+| `JWT_REFRESH_SECRET`       | Secret used to sign refresh tokens (32+ chars)    |
+| `ACCESS_TOKEN_TTL`         | Access token lifetime (default `15m`)             |
+| `REFRESH_TOKEN_TTL`        | Refresh token lifetime (default `7d`)             |
+| `AUTH_RATE_LIMIT_WINDOW_MS`| Auth rate-limit window in ms (default `900000`)   |
+| `AUTH_RATE_LIMIT_MAX`      | Auth requests per IP per window (default `20`)    |
+| `INVITATION_TTL_DAYS`      | Invitation code lifetime in days (default `7`)    |
 
-## Endpoints
+Secrets are read from `.env` only. No token, password or secret is logged.
 
-### `GET /api/health`
+## New dependencies
 
-Returns `{ "status": "ok" }` when the server is running.
+- `bcryptjs` — password hashing
+- `jsonwebtoken` — signed access/refresh tokens
+- `express-rate-limit` — rate limiting for auth endpoints
+- `supertest` (dev) — HTTP integration tests
 
-### `POST /api/reports`
+## Authentication endpoints
 
-Accepts one report with the same field names the Flutter app writes to Hive:
+### `POST /api/auth/register`
 
 ```json
 {
-  "type": "flood",
-  "status": "safe",
-  "name": "Reporter name",
-  "description": "Optional details",
-  "latitude": 27.7172,
-  "longitude": 85.324,
-  "photoPaths": ["1712345678901234_0"],
-  "createdAt": "2026-01-01T12:00:00.000Z",
-  "syncStatus": "pending",
-  "reportId": "optional-client-id"
+  "fullName": "Aarav Sharma",
+  "email": "aarav@example.com",
+  "phone": "+9779800000000",
+  "password": "Password123!",
+  "confirmPassword": "Password123!"
 }
 ```
 
-- `type` is one of `landslide`, `flood`, `earthquake`, `fire`.
-- `status` is one of `safe`, `emergency`.
-- `name` is required and limited to 60 characters.
-- `description` is optional and limited to 500 characters.
-- `latitude` / `longitude` may be `null`.
-- `photoPaths` holds the device-local photo IDs created by the Flutter app.
-- `reportId` is optional. When supplied it acts as an idempotency key, so
-  repeating the same request updates that report instead of creating a copy.
-  When omitted the server generates one.
-- `photoUrls` is server-managed and filled only by the image upload endpoint.
+- `phone` is optional; it allows later Family Circle invitations by phone.
+- `role` cannot be supplied. New accounts always get `role: "user"`.
+- `confirmPassword` is validated but never stored.
+- `201` returns:
 
-Responses:
+```json
+{
+  "message": "Account created.",
+  "user": {
+    "id": "6750f...",
+    "fullName": "Aarav Sharma",
+    "email": "aarav@example.com",
+    "phone": "+9779800000000",
+    "role": "user",
+    "familyCircleCompleted": false
+  },
+  "accessToken": "<jwt>",
+  "refreshToken": "<jwt>",
+  "expiresIn": "15m"
+}
+```
 
-- `201` on success: the stored report, including `_id`, `reportId`, `createdAt`
-  and the server-managed `updatedAt`.
-- `400` on validation failure: `{ "error": "...", "details": ["..."] }`
+Errors: `400` for invalid fields or mismatched confirmation, `409` for a
+duplicate email/phone.
 
-### `GET /api/reports`
+### `POST /api/auth/login`
 
-Returns all reports, newest first (`createdAt` descending).
+```json
+{ "email": "aarav@example.com", "password": "Password123!" }
+```
 
-### `GET /api/reports/:id`
+`200` returns the same `user`, `accessToken`, `refreshToken` and `expiresIn`
+shape as registration (without `message`). Incorrect credentials return `401`
+with `{ "error": "Invalid email or password." }`.
 
-Returns one report by its MongoDB `_id`.
+### `GET /api/auth/me`
 
-- `400` when the id is not a valid MongoDB ObjectId.
-- `404` when no report has that id.
+Header: `Authorization: Bearer <accessToken>`
 
-### `PUT /api/reports/:id`
+`200`:
 
-Updates any subset of the mutable fields: `type`, `status`, `name`,
-`description`, `latitude`, `longitude`, `photoPaths`, `createdAt`,
-`syncStatus`. `reportId` is immutable.
+```json
+{
+  "user": {
+    "id": "6750f...",
+    "fullName": "Aarav Sharma",
+    "email": "aarav@example.com",
+    "phone": "+9779800000000",
+    "role": "user",
+    "familyCircleCompleted": false
+  }
+}
+```
 
-- `200` with the updated report.
-- `400` for an invalid id or invalid fields, or an empty body.
-- `404` when no report has that id.
+Missing, expired or invalid access tokens return `401`.
 
-### `POST /api/reports/:id/images`
+### `POST /api/auth/refresh`
 
-Uploads one or more images for an existing report as `multipart/form-data`.
-Put the files in the `photos` field (up to 10 files, 10 MB each; JPEG, PNG or
-WebP).
+Rotates the refresh token: the old session is revoked and a new access and
+refresh token pair is returned.
 
-- Files are written to `backend/uploads/`.
-- Only their URLs (`/uploads/<filename>`) are stored in the report's
-  `photoUrls` array in MongoDB — never the binary data.
-- `201` with `{ "message": "Images uploaded.", "photoUrls": [...], "report": {...} }`.
-- `400` when no file is supplied, the type is unsupported, or a limit is hit.
-- `404` when no report has that id.
+```json
+{ "refreshToken": "<current refresh token>" }
+```
 
-Uploaded files are served statically at `GET /uploads/<filename>`.
+`200` returns `{ "user": {...}, "accessToken": "<jwt>", "refreshToken": "<jwt>", "expiresIn": "15m" }`.
+Replaying an already-used refresh token revokes all active refresh sessions for
+that user and returns `401`.
 
-### `DELETE /api/reports/:id`
+### `POST /api/auth/logout`
 
-Deletes one report by its MongoDB `_id`, including its uploaded image files.
+```json
+{ "refreshToken": "<current refresh token>" }
+```
 
-- `200` with `{ "message": "Report deleted.", "_id": "...", "reportId": "..." }`.
-- `400` for an invalid id.
-- `404` when no report has that id.
+`200` returns `{ "message": "Logged out." }`. The current refresh session is
+revoked; the token cannot be used at `/api/auth/refresh` afterwards.
 
-Every request is logged to the terminal as
-`METHOD /path -> status (durationMs)`.
+Only the SHA-256 hash of each refresh token is stored, in the `refreshsessions`
+collection. Raw tokens are never stored.
 
-## Postman
+## Family Circle endpoints
 
-Import `postman/SurakshyaSanchaya.postman_collection.json` and follow
-`POSTMAN_GUIDE.md` for the full testing walkthrough.
+All Family Circle endpoints require `Authorization: Bearer <accessToken>`.
+They are for emergency contacts only — there is no public user search.
 
-## Connecting from Flutter
+### `POST /api/family-circle/invitations`
 
-The app already reads its base URL from `lib/config/api_config.dart`. For a
-physical phone, start the app with your computer's LAN address:
+Send an invitation to a registered account by email or phone:
+
+```json
+{ "email": "bikash@example.com" }
+```
+
+or
+
+```json
+{ "phone": "+9779800000001" }
+```
+
+`201`:
+
+```json
+{
+  "message": "Invitation sent.",
+  "invitation": {
+    "id": "6750f...",
+    "inviterId": "6750e...",
+    "inviteeUserId": "6750d...",
+    "inviteeEmail": "bikash@example.com",
+    "inviteePhone": null,
+    "status": "pending",
+    "expiresAt": "2026-12-26T10:00:00.000Z",
+    "createdAt": "2026-12-19T10:00:00.000Z",
+    "respondedAt": null
+  }
+}
+```
+
+If no registered account matches, the response also contains `code`, a unique
+secure code that expires after `INVITATION_TTL_DAYS`. Share it out-of-band with
+the recipient; only its hash is stored on the server.
+
+Errors: `400` for self-invitations or invalid targets, `409` for duplicates,
+`401` when no/invalid access token is supplied.
+
+### `GET /api/family-circle/invitations/pending`
+
+Returns invitations you sent that are still pending:
+
+```json
+{ "invitations": [{ "id": "...", "status": "pending", "...": "..." }] }
+```
+
+### `GET /api/family-circle/invitations/received`
+
+Returns pending invitations addressed to the authenticated user's email, phone
+or user ID.
+
+### `POST /api/family-circle/invitations/:id/accept`
+
+Accept by invitation ID (registered recipient):
+
+```json
+{}
+```
+
+### `POST /api/family-circle/invitations/:id/reject`
+
+Reject by invitation ID. Both accept/reject return the updated `invitation`.
+Accept also returns the owner's updated `familyCircle` and
+`familyCircleCompleted` flag.
+
+### `POST /api/family-circle/invitations/accept`
+
+Accept an unregistered-recipient code after the recipient has registered:
+
+```json
+{ "code": "<invitation code>" }
+```
+
+### `POST /api/family-circle/invitations/reject`
+
+Reject an invitation by code with the same body.
+
+A recipient can only respond to invitations addressed to them. A user cannot
+respond to their own invitation. Expired or already answered invitations are
+rejected.
+
+### `GET /api/family-circle`
+
+`200`:
+
+```json
+{
+  "ownerId": "6750e...",
+  "members": [
+    {
+      "userId": "6750d...",
+      "fullName": "Bikash Thapa",
+      "email": "bikash@example.com",
+      "phone": null,
+      "addedAt": "2026-12-19T10:05:00.000Z"
+    }
+  ],
+  "count": 1,
+  "familyCircleCompleted": true
+}
+```
+
+### `GET /api/family-circle/status`
+
+```json
+{
+  "familyCircleCompleted": true,
+  "acceptedContacts": 1,
+  "requirement": "At least one accepted emergency contact."
+}
+```
+
+The flag is also included in `/api/auth/me`, login and refresh responses. It is
+set to `true` on the first accepted invitation and back to `false` when the
+last accepted member is removed.
+
+### `DELETE /api/family-circle/members/:userId`
+
+Removes one accepted contact from the authenticated user's own circle only.
+
+```json
+{
+  "message": "Family member removed.",
+  "familyCircleCompleted": false,
+  "familyCircle": { "members": [], "count": 0, "...": "..." }
+}
+```
+
+### `DELETE /api/family-circle/invitations/:id`
+
+Cancels one of the authenticated user's own pending invitations.
+
+## Existing report endpoints (preserved)
+
+- `GET /api/health`
+- `POST /api/reports`
+- `GET /api/reports`
+- `GET /api/reports/:id`
+- `PUT /api/reports/:id`
+- `POST /api/reports/:id/images`
+- `GET /uploads/:filename`
+- `DELETE /api/reports/:id`
+
+Request and response formats are unchanged. Postman tests in the original
+collection continue to work without a token.
+
+Authentication change for reports:
+
+1. Offline/anonymous report creation still works exactly as before.
+2. When a valid access token is supplied, the new report is associated with
+   that user via an optional `userId` field. This field is only returned when
+   present, so anonymous responses are unchanged.
+3. Reports with a `userId` can only be updated, have images uploaded, or be
+   deleted by that same user. Requests without a token receive `401`; other
+   users receive `403`.
+4. Reports without `userId` keep their previous open behaviour.
+5. Image upload still accepts up to 10 JPEG/PNG/WebP files in the `photos`
+   field (10 MB each), stores files in `backend/uploads/` and saves only
+   `/uploads/...` URLs.
+
+## Testing
+
+Automated integration tests cover registration, duplicate registration, login,
+wrong passwords, protected routes, expired tokens, refresh rotation/revocation,
+logout, all Family Circle operations, existing report APIs and image upload:
 
 ```powershell
-flutter run --dart-define=API_BASE_URL=http://192.168.1.20:3000
+npm test
 ```
+
+The test suite uses a temporary MongoDB database and drops it afterwards. It
+requires a local MongoDB instance.
+
+Postman:
+
+- `postman/SurakshyaSanchaya.postman_collection.json` — original report and
+  image-upload collection (unchanged).
+- `postman/AuthFamilyCircle.postman_collection.json` — new auth and Family
+  Circle examples with variables and test scripts.
+- `POSTMAN_GUIDE.md` — full walkthrough for both collections.
+
+## Honest limitations
+
+- Invitation codes are generated and stored, but the backend does not send
+  email, SMS or push notifications. The inviter must share the code.
+- Session revocation is per refresh session; replaying a rotated refresh token
+  revokes all refresh sessions for that user.
+- There is no admin login, public name-based user search, or Google Nearby
+  Connections integration (all explicitly out of scope).
+- Incoming invitations for an unregistered email/phone are matched to an
+  account only when the new account uses that exact normalized email/phone.
