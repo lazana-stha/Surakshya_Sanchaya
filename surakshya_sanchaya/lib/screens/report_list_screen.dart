@@ -5,6 +5,7 @@ import '../formats/report_time.dart';
 import '../l10n/app_strings.dart';
 import '../models/report_record.dart';
 import '../services/report_repository.dart';
+import '../services/report_sync_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/language_menu_button.dart';
 import 'report_detail_screen.dart';
@@ -92,7 +93,8 @@ class ReportsListScreen extends StatelessWidget {
                 statusLabel: record.status != null
                     ? s.statusName(record.status!)
                     : record.statusRaw,
-                syncLabel: record.isSynced ? s.syncSynced : s.syncPending,
+                syncLabel: s.syncLabel(record.syncStatus),
+                onRetry: () => _retryUpload(context, record),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -108,12 +110,24 @@ class ReportsListScreen extends StatelessWidget {
   }
 }
 
+Future<void> _retryUpload(BuildContext context, ReportRecord record) async {
+  final s = AppStrings.of(context);
+  final status = await ReportSyncService.instance.uploadReport(record.key);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(status == 'synced' ? s.reportSavedSynced : s.reportSavedPending),
+    ),
+  );
+}
+
 class _ReportCard extends StatelessWidget {
   const _ReportCard({
     required this.record,
     required this.typeLabel,
     required this.statusLabel,
     required this.syncLabel,
+    required this.onRetry,
     required this.onTap,
   });
 
@@ -121,12 +135,17 @@ class _ReportCard extends StatelessWidget {
   final String typeLabel;
   final String statusLabel;
   final String syncLabel;
+  final VoidCallback onRetry;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final statusColor = record.isSafe ? AppTheme.green : AppTheme.red;
-    final syncColor = record.isSynced ? AppTheme.green : const Color(0xFFD9822B);
+    final syncColor = record.isSynced
+        ? AppTheme.green
+        : record.isFailed
+            ? AppTheme.red
+            : const Color(0xFFB26A00);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -164,6 +183,12 @@ class _ReportCard extends StatelessWidget {
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ),
+                        if (!record.isSynced)
+                          IconButton(
+                            tooltip: AppStrings.of(context).syncRetryTooltip,
+                            icon: const Icon(Icons.cloud_upload_outlined, size: 20),
+                            onPressed: onRetry,
+                          ),
                         const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
                       ],
                     ),
@@ -178,7 +203,9 @@ class _ReportCard extends StatelessWidget {
                           color: syncColor,
                           icon: record.isSynced
                               ? Icons.cloud_done_rounded
-                              : Icons.cloud_upload_outlined,
+                              : record.isFailed
+                                  ? Icons.cloud_off_rounded
+                                  : Icons.cloud_upload_outlined,
                         ),
                       ],
                     ),

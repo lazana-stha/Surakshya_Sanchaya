@@ -7,14 +7,22 @@ import '../models/report_types.dart';
 import '../services/location_service.dart';
 import '../services/photo_storage.dart';
 import '../services/report_repository.dart';
-import '../services/reports_api.dart';
+import '../services/report_sync_service.dart';
 import '../theme/app_theme.dart';
 
 class ReportScreen extends StatefulWidget {
   final DisasterType disaster;
   final ReportStatus status;
 
-  const ReportScreen({super.key, required this.disaster, required this.status});
+  /// Injectable for tests. Production uses the shared sync service.
+  final ReportSyncService? syncService;
+
+  const ReportScreen({
+    super.key,
+    required this.disaster,
+    required this.status,
+    this.syncService,
+  });
 
   @override
   State<ReportScreen> createState() => _ReportScreenState();
@@ -25,7 +33,8 @@ class _ReportScreenState extends State<ReportScreen>
   final nameController = TextEditingController();
   final descriptionController = TextEditingController();
   final ImagePicker imagePicker = ImagePicker();
-  final ReportsApi _reportsApi = ReportsApi();
+  late final ReportSyncService _syncService =
+      widget.syncService ?? ReportSyncService.instance;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   double? latitude;
@@ -55,7 +64,6 @@ class _ReportScreenState extends State<ReportScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _reportsApi.close();
     nameController.dispose();
     descriptionController.dispose();
     super.dispose();
@@ -243,24 +251,17 @@ class _ReportScreenState extends State<ReportScreen>
         'syncStatus': 'pending',
       };
 
-      // Offline-first: store the report on the device first. The online
-      // submission below is best-effort and never blocks local saving.
+      // Offline-first: the report is durable in Hive before any network call.
+      // Upload is best-effort; connection problems only leave it pending.
       final key = await ReportRepository.addReport(report);
-
-      final result = await _reportsApi.submitReport(report);
-      if (result.success) {
-        await ReportRepository.setSyncStatus(key, 'synced');
-      } else {
-        debugPrint('Report submit failed: ${result.error}');
-      }
+      await _syncService.uploadReport(key);
 
       if (!mounted) return;
 
+      final synced = ReportRepository.record(key)?.isSynced ?? false;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            result.success ? s.reportSavedOnline : s.reportSavedOffline,
-          ),
+          content: Text(synced ? s.reportSavedSynced : s.reportSavedPending),
         ),
       );
 
@@ -348,6 +349,28 @@ class _ReportScreenState extends State<ReportScreen>
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.greenSoft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.border),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.cloud_upload_outlined, color: AppTheme.green, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        s.offlineReportHint,
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
                   ],

@@ -1,4 +1,4 @@
-﻿name: surakshya_sanchaya
+name: surakshya_sanchaya
 description: "A new Flutter project."
 publish_to: "none"
 
@@ -21,6 +21,8 @@ dependencies:
   idb_shim: ^2.9.11
   flutter_svg: ^2.0.10
   http: ^1.6.0
+  flutter_secure_storage: ^10.0.0
+  connectivity_plus: ^6.1.4
 
 dev_dependencies:
   flutter_test:

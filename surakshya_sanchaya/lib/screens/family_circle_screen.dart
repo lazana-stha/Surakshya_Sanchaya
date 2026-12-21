@@ -1,332 +1,429 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:convert';
 
-import '../formats/report_time.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
+
 import '../l10n/app_strings.dart';
-import '../models/family_circle_report.dart';
-import '../models/report_types.dart';
-import '../services/family_circle_store.dart';
+import '../models/family_circle_models.dart';
+import '../services/auth/auth_api_client.dart';
+import '../services/auth/auth_service.dart';
+import '../services/family_circle_api.dart';
+import '../services/report_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/language_menu_button.dart';
-import 'family_report_preview_screen.dart';
 
-/// The Family Circle screen: emergency reports that the user may choose to
-/// share with their family.
-///
-/// This is deliberately not a messaging screen. There are no chat contacts,
-/// conversation previews or message bubbles here -- only emergency reports.
-/// Tapping a report opens its preview, where sharing is an explicit decision.
-class FamilyCircleScreen extends StatelessWidget {
-  const FamilyCircleScreen({super.key});
+class FamilyCircleScreen extends StatefulWidget {
+  const FamilyCircleScreen({super.key, this.setupMode = false, this.onSetupComplete});
+
+  final bool setupMode;
+  final VoidCallback? onSetupComplete;
+
+  @override
+  State<FamilyCircleScreen> createState() => _FamilyCircleScreenState();
+}
+
+class _FamilyCircleScreenState extends State<FamilyCircleScreen> {
+  final _api = FamilyCircleApi();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _codeController = TextEditingController();
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+  String? _info;
+  List<FamilyContact> _members = const [];
+  List<FamilyInvitation> _pending = const [];
+  List<FamilyInvitation> _received = const [];
+  bool _completed = false;
+
+  static const _cacheKey = 'family_circle_cache_v1';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCached();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _phoneController.dispose();
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  void _loadCached() {
+    try {
+      if (!Hive.isBoxOpen(ReportRepository.settingsBoxName)) return;
+      final raw = ReportRepository.settings.get(_cacheKey);
+      if (raw is! String || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      final map = decoded.cast<String, dynamic>();
+      _members = ((map['members'] as List?) ?? [])
+          .whereType<Map>()
+          .map((e) => FamilyContact.fromJson(e.cast<String, dynamic>()))
+          .toList();
+      _completed = map['completed'] == true;
+    } catch (_) {}
+  }
+
+  Future<void> _saveCache() async {
+    try {
+      if (!Hive.isBoxOpen(ReportRepository.settingsBoxName)) return;
+      await ReportRepository.settings.put(
+        _cacheKey,
+        jsonEncode({
+          'completed': _completed,
+          'members': _members
+              .map((m) => {
+                    'userId': m.userId,
+                    'fullName': m.fullName,
+                    'email': m.email,
+                    'phone': m.phone,
+                    'addedAt': m.addedAt?.toIso8601String(),
+                  })
+              .toList(),
+        }),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = _members.isEmpty && _pending.isEmpty && _received.isEmpty;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait([
+        _api.getCircle(),
+        _api.getPending(),
+        _api.getReceived(),
+      ]);
+      final circle = results[0] as ({List<FamilyContact> members, bool completed});
+      final pending = results[1] as List<FamilyInvitation>;
+      final received = results[2] as List<FamilyInvitation>;
+      if (!mounted) return;
+      setState(() {
+        _members = circle.members;
+        _completed = circle.completed;
+        _pending = pending;
+        _received = received;
+      });
+      AuthService.instance.markFamilyCircleCompleted(circle.completed);
+      await _saveCache();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e is ApiException ? e.message : AppStrings.of(context).actionRequiresInternet);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _run(Future<void> Function() action, {String? successMessage}) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _info = null;
+    });
+    try {
+      await action();
+      if (!mounted) return;
+      if (successMessage != null) _info = successMessage;
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e is ApiException ? e.message : AppStrings.of(context).actionRequiresInternet);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _sendEmailInvite() async {
+    final s = AppStrings.of(context);
+    final email = _emailController.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _error = s.invalidEmail);
+      return;
+    }
+    await _run(() async {
+      final res = await _api.sendInvitation(email: email);
+      if (!mounted) return;
+      _emailController.clear();
+      if (res.code != null) {
+        _showCodeDialog(res.code!);
+      }
+    }, successMessage: s.invitationSent);
+  }
+
+  Future<void> _sendPhoneInvite() async {
+    final s = AppStrings.of(context);
+    final phone = _phoneController.text.trim();
+    if (phone.isEmpty) {
+      setState(() => _error = s.requiredField);
+      return;
+    }
+    await _run(() async {
+      final res = await _api.sendInvitation(phone: phone);
+      if (!mounted) return;
+      _phoneController.clear();
+      if (res.code != null) {
+        _showCodeDialog(res.code!);
+      }
+    }, successMessage: s.invitationSent);
+  }
+
+  void _showCodeDialog(String code) {
+    final s = AppStrings.of(context);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.invitationCodeLabel),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.invitationCreatedShareCode),
+            const SizedBox(height: 12),
+            SelectableText(code, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: code));
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.codeCopied)));
+              }
+            },
+            child: Text(s.copyCode),
+          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s.cancel)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _acceptByCode() async {
+    final s = AppStrings.of(context);
+    final code = _codeController.text.trim();
+    if (code.isEmpty) {
+      setState(() => _error = s.requiredField);
+      return;
+    }
+    await _run(() async {
+      await _api.acceptByCode(code);
+      _codeController.clear();
+    }, successMessage: s.invitationAccepted);
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
-    final store = FamilyCircleStore.instance;
-    final reports = FamilyCircleReport.samples;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.familyCircle),
-        backgroundColor: AppTheme.green,
-        foregroundColor: Colors.white,
-        actions: const [LanguageMenuButton()],
+        title: Text(s.familyCircleSetupTitle),
+        automaticallyImplyLeading: !widget.setupMode,
+        actions: [
+          IconButton(tooltip: s.refresh, onPressed: _busy ? null : _load, icon: const Icon(Icons.refresh_rounded)),
+          const LanguageMenuButton(),
+        ],
       ),
-      body: reports.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  s.noFamilyReports,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 16),
-                ),
-              ),
-            )
-          : ListenableBuilder(
-              listenable: store,
-              builder: (context, _) {
-                return ListView(
+      body: SafeArea(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: AppTheme.border),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: AppTheme.greenSoft,
-                              borderRadius: BorderRadius.circular(12),
+                    _headerCard(s),
+                    if (_error != null) _messageCard(_error!, isError: true),
+                    if (_info != null) _messageCard(_info!, isError: false),
+                    const SizedBox(height: 12),
+                    _sectionTitle(s.addContact),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: InputDecoration(labelText: s.inviteByEmail, prefixIcon: const Icon(Icons.email_outlined)),
                             ),
-                            child: const Icon(Icons.groups_rounded, color: AppTheme.green),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              s.familyCircleIntro,
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: AppTheme.muted,
-                                    height: 1.45,
-                                  ),
+                            const SizedBox(height: 10),
+                            ElevatedButton(onPressed: _busy ? null : _sendEmailInvite, child: Text(s.sendInvitation)),
+                            const SizedBox(height: 12),
+                            Text(s.orLabel, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted)),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: _phoneController,
+                              keyboardType: TextInputType.phone,
+                              decoration: InputDecoration(labelText: s.inviteByPhone, prefixIcon: const Icon(Icons.phone_outlined)),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 10),
+                            ElevatedButton(onPressed: _busy ? null : _sendPhoneInvite, child: Text(s.sendInvitation)),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    for (final report in reports) ...[
-                      _FamilyReportCard(
-                        report: report,
-                        typeLabel: s.disasterName(report.type),
-                        statusLabel: s.statusName(report.status),
-                        namePrefix: s.fieldName,
-                        description: report.toRecord(s.isNe).description,
-                        locationLabel: report.hasLocation
-                            ? '${report.latitude}, ${report.longitude}'
-                            : s.notAvailable,
-                        dateLabel: formatReportTime(report.createdAt),
-                        shared: store.isShared(report.id),
-                        sharedLabel: s.shareStateShared,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  FamilyReportPreviewScreen(report: report),
+                    const SizedBox(height: 12),
+                    _sectionTitle(s.invitationCodeLabel),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextField(
+                              controller: _codeController,
+                              decoration: InputDecoration(labelText: s.enterInvitationCode, prefixIcon: const Icon(Icons.vpn_key_outlined)),
                             ),
-                          );
-                        },
+                            const SizedBox(height: 10),
+                            ElevatedButton(onPressed: _busy ? null : _acceptByCode, child: Text(s.acceptInvitation)),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                    ],
+                    ),
+                    const SizedBox(height: 12),
+                    _sectionTitle(s.receivedInvitations),
+                    _receivedSection(s),
+                    const SizedBox(height: 12),
+                    _sectionTitle(s.pendingInvitations),
+                    _pendingSection(s),
+                    const SizedBox(height: 12),
+                    _sectionTitle(s.acceptedContacts),
+                    _membersSection(s),
+                    const SizedBox(height: 20),
+                    if (widget.setupMode)
+                      SizedBox(
+                        height: 52,
+                        child: ElevatedButton.icon(
+                          onPressed: _busy
+                              ? null
+                              : () async {
+                                  if (widget.onSetupComplete != null) {
+                                    widget.onSetupComplete!.call();
+                                  } else if (Navigator.of(context).canPop()) {
+                                    Navigator.of(context).pop();
+                                  }
+                                },
+                          icon: const Icon(Icons.arrow_forward_rounded),
+                          label: Text(s.continueToDashboard),
+                        ),
+                      ),
+                    if (widget.setupMode)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          s.familyCircleOptionalNote,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    const SizedBox(height: 24),
                   ],
-                );
-              },
-            ),
-    );
-  }
-}
-
-/// One sample emergency report offered for family sharing.
-class _FamilyReportCard extends StatelessWidget {
-  const _FamilyReportCard({
-    required this.report,
-    required this.typeLabel,
-    required this.statusLabel,
-    required this.namePrefix,
-    required this.description,
-    required this.locationLabel,
-    required this.dateLabel,
-    required this.shared,
-    required this.sharedLabel,
-    required this.onTap,
-  });
-
-  final FamilyCircleReport report;
-  final String typeLabel;
-  final String statusLabel;
-  final String namePrefix;
-  final String description;
-  final String locationLabel;
-  final String dateLabel;
-  final bool shared;
-  final String sharedLabel;
-  final VoidCallback onTap;
-
-  IconData get _leadingIcon => switch (report.type) {
-    DisasterType.landslide => Icons.terrain_rounded,
-    DisasterType.flood => Icons.water_drop_rounded,
-    DisasterType.earthquake => Icons.vibration_rounded,
-    DisasterType.fire => Icons.local_fire_department_rounded,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final statusColor = report.status == ReportStatus.emergency ? AppTheme.red : AppTheme.green;
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Thumbnail(icon: _leadingIcon, imageAsset: report.imageAsset),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            typeLabel,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ),
-                        if (shared) _SharedChip(label: sharedLabel),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: statusColor.withAlpha(18),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: TextStyle(
-                          color: statusColor,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '$namePrefix: ${report.name}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 6,
-                      children: [
-                        _Meta(
-                          icon: Icons.location_on_outlined,
-                          label: locationLabel,
-                        ),
-                        _Meta(icon: Icons.schedule_rounded, label: dateLabel),
-                        if (report.hasImage)
-                          const _Meta(icon: Icons.photo_outlined, label: 'Photo'),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.icon, required this.imageAsset});
-
-  final IconData icon;
-  final String? imageAsset;
-
-  @override
-  Widget build(BuildContext context) {
-    const size = 76.0;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: imageAsset == null
-            ? ColoredBox(
-                color: AppTheme.greenSoft,
-                child: Icon(icon, size: 30, color: AppTheme.green),
-              )
-            : Image.asset(
-                imageAsset!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => ColoredBox(
-                  color: AppTheme.greenSoft,
-                  child: Icon(icon, size: 30, color: AppTheme.green),
                 ),
               ),
       ),
     );
   }
-}
 
-class _SharedChip extends StatelessWidget {
-  const _SharedChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _headerCard(AppStrings s) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppTheme.green.withAlpha(20),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.green.withAlpha(90)),
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppTheme.border)),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.check_circle, size: 14, color: AppTheme.green),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.green,
-            ),
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(color: AppTheme.greenSoft, borderRadius: BorderRadius.circular(12)),
+            child: const Icon(Icons.groups_rounded, color: AppTheme.green),
           ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(s.familyCircleSetupIntro, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.muted, height: 1.45))),
         ],
       ),
     );
   }
-}
 
-class _Meta extends StatelessWidget {
-  const _Meta({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: AppTheme.muted),
-        if (label.isNotEmpty) ...[
-          const SizedBox(width: 4),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 180),
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ],
-      ],
+  Widget _messageCard(String text, {required bool isError}) {
+    final color = isError ? AppTheme.red : AppTheme.green;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: color.withAlpha(15), borderRadius: BorderRadius.circular(12), border: Border.all(color: color.withAlpha(60))),
+        child: Text(text, style: TextStyle(color: color)),
+      ),
     );
   }
+
+  Widget _sectionTitle(String title) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+      );
+
+  Widget _receivedSection(AppStrings s) {
+    if (_received.isEmpty) return _emptyCard(s.noReceivedInvitations);
+    return Column(
+      children: _received
+          .map((inv) => Card(
+                child: ListTile(
+                  title: Text(inv.targetLabel.isEmpty ? inv.id : inv.targetLabel),
+                  subtitle: Text(inv.status),
+                  trailing: Wrap(
+                    spacing: 6,
+                    children: [
+                      TextButton(onPressed: _busy ? null : () => _run(() => _api.acceptById(inv.id), successMessage: s.invitationAccepted), child: Text(s.acceptInvitation)),
+                      TextButton(onPressed: _busy ? null : () => _run(() => _api.rejectById(inv.id), successMessage: s.invitationRejected), child: Text(s.rejectInvitation)),
+                    ],
+                  ),
+                ),
+              ))
+          .toList(),
+    );
+  }
+
+  Widget _pendingSection(AppStrings s) {
+    if (_pending.isEmpty) return _emptyCard(s.noPendingInvitations);
+    return Column(
+      children: _pending
+          .map((inv) => Card(
+                child: ListTile(
+                  title: Text(inv.targetLabel.isEmpty ? inv.id : inv.targetLabel),
+                  subtitle: Text(inv.status),
+                  trailing: TextButton(onPressed: _busy ? null : () => _run(() => _api.cancelInvitation(inv.id), successMessage: s.invitationCancelled), child: Text(s.cancelInvitation)),
+                ),
+              ))
+          .toList(),
+    );
+  }
+
+  Widget _membersSection(AppStrings s) {
+    if (_members.isEmpty) return _emptyCard(s.noAcceptedContacts);
+    return Column(
+      children: _members
+          .map((m) => Card(
+                child: ListTile(
+                  leading: const CircleAvatar(backgroundColor: AppTheme.greenSoft, child: Icon(Icons.person_rounded, color: AppTheme.green)),
+                  title: Text(m.fullName.isEmpty ? (m.email ?? m.userId) : m.fullName),
+                  subtitle: Text([m.email, m.phone].whereType<String>().where((e) => e.isNotEmpty).join(' • ')),
+                  trailing: TextButton(onPressed: _busy ? null : () => _run(() => _api.removeMember(m.userId), successMessage: s.memberRemoved), child: Text(s.removeContact)),
+                ),
+              ))
+          .toList(),
+    );
+  }
+
+  Widget _emptyCard(String text) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(text, style: const TextStyle(color: AppTheme.muted))));
 }

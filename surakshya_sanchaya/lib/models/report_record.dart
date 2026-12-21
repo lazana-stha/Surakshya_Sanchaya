@@ -20,6 +20,7 @@ class ReportRecord {
     required this.createdAt,
     required this.photoIds,
     required this.syncStatus,
+    this.reportId = '',
   });
 
   /// The Hive key of the underlying record (used for detail navigation and
@@ -41,7 +42,12 @@ class ReportRecord {
   final List<String> photoIds;
   final String syncStatus;
 
+  /// Stable client id used as the backend idempotency key for uploads.
+  final String reportId;
+
   bool get isSynced => syncStatus == 'synced';
+  bool get isFailed => syncStatus == 'failed';
+  bool get needsUpload => !isSynced;
   bool get isSafe => status == ReportStatus.safe;
   bool get hasLocation => latitude != null && longitude != null;
   bool get hasPhotos => photoIds.isNotEmpty;
@@ -69,6 +75,7 @@ class ReportRecord {
       createdAt: DateTime.tryParse(_string(map['createdAt']) ?? ''),
       photoIds: _stringList(map['photoPaths']),
       syncStatus: _string(map['syncStatus']) ?? 'pending',
+      reportId: _string(map['reportId']) ?? '',
     );
   }
 

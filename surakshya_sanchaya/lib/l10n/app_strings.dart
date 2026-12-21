@@ -27,6 +27,18 @@ class AppStrings {
   // Home
   String get homePrompt =>
       _('कस्तो विपद् परेको छ?', 'What disaster has occurred?');
+  String get quickActions => _('छिटो कार्यहरू', 'Quick actions');
+  String get emergencyReport => _('आपत्कालीन रिपोर्ट', 'Emergency report');
+  String get emergencyReportHint => _(
+    'तुरुन्त सहायता माग्नुहोस्',
+    'Ask for help right away',
+  );
+  String get safeHint => _('आफू सुरक्षित भएको जानकारी दिनुहोस्', 'Let others know you are safe');
+  String get disasterCategories => _('विपद् कोटिहरू', 'Disaster categories');
+  String get recentReports => _('हालका रिपोर्टहरू', 'Recent reports');
+  String get viewAll => _('सबै हेर्नुहोस्', 'View all');
+  String get optional => _('वैकल्पिक', 'Optional');
+  String get chooseDisaster => _('विपद् छान्नुहोस्', 'Choose a disaster');
 
   // Disaster names
   String disasterName(DisasterType type) {
@@ -102,6 +114,18 @@ class AppStrings {
     'रिपोर्ट यस उपकरणमा सुरक्षित गरियो, तर सर्भरमा पठाउन सकिएन।',
     'Report saved on this device, but it could not be sent to the server.',
   );
+  String get reportSavedSynced => _(
+    'रिपोर्ट सुरक्षित भयो र सर्भरसँग समक्रमित भयो।',
+    'Report saved and synced with the server.',
+  );
+  String get reportSavedPending => _(
+    'रिपोर्ट यस उपकरणमा सुरक्षित भयो। सर्भर उपलब्ध हुँदा स्वतः पठाइनेछ।',
+    'Report saved on this device. It will upload automatically when the server is reachable.',
+  );
+  String get offlineReportHint => _(
+    'इन्टरनेट नभए पनि रिपोर्ट यस उपकरणमा सुरक्षित हुन्छ र पछि स्वतः पठाइन्छ।',
+    'The report is saved on this device even without internet, then uploaded automatically later.',
+  );
   String reportSaveError(Object error) =>
       _('रिपोर्ट सुरक्षित गर्न सकिएन: $error', 'Could not save report: $error');
 
@@ -137,8 +161,16 @@ class AppStrings {
   String get fieldLocation => _('स्थान', 'Location');
   String get fieldTime => _('समय', 'Time');
   String get fieldSync => _('समक्रमण', 'Sync');
-  String get syncPending => _('पठाइएको छैन', 'Not synced');
+  String get syncPending => _('पठाउन बाँकी', 'Pending upload');
   String get syncSynced => _('समक्रमित', 'Synced');
+  String get syncFailed => _('पठाउन असफल — फेरि प्रयास हुनेछ', 'Upload failed — retrying');
+  String get syncRetryTooltip => _('अহिले पठाउने प्रयास गर्नुहोस्', 'Try uploading now');
+  String get syncing => _('पठाउँदै...', 'Uploading...');
+  String syncLabel(String status) => status == 'synced'
+      ? syncSynced
+      : status == 'failed'
+          ? syncFailed
+          : syncPending;
   String get photosHeading => _('फोटोहरू', 'Photos');
   String get photoUnavailable => _('फोटो उपलब्ध छैन', 'Photo unavailable');
 
@@ -184,8 +216,8 @@ class AppStrings {
   // Family Circle
   String get familyCircle => _('पारिवारिक चक्र', 'Family Circle');
   String get familyCircleIntro => _(
-    'यहाँ आपत्कालीन रिपोर्टहरू मात्र देखिन्छन्। रिपोर्ट हेरेपछि मात्र तपाईं चाहेमा पारिवारिक चक्रसँग साट्न सक्नुहुन्छ।',
-    'Only emergency reports appear here. You can share one with your Family Circle only after reviewing it, and only if you choose to.',
+    'आपत्कालीन सम्पर्कहरू व्यवस्थापन गर्नुहोस्। रिपोर्ट साट्नका लागि वैकल्पिक।',
+    'Manage emergency contacts. Optional, for sharing reports with contacts.',
   );
   String get noFamilyReports => _(
     'साट्नका लागि कुनै आपत्कालीन रिपोर्ट छैन।',
@@ -220,6 +252,75 @@ class AppStrings {
   String get languageTooltip => _('भाषा', 'Language');
   String get languageNepali => _('नेपाली', 'Nepali');
   String get languageEnglish => _('अंग्रेजी', 'English');
+
+  // Auth
+  String get loginTitle => _('लग इन', 'Log in');
+  String get signUpTitle => _('खाता बनाउनुहोस्', 'Create account');
+  String get emailLabel => _('इमेल', 'Email');
+  String get emailHint => _('तपाईंको इमेल ठेगाना', 'Your email address');
+  String get passwordLabel => _('पासवर्ड', 'Password');
+  String get passwordHint => _('कम्तीमा ८ अक्षर', 'At least 8 characters');
+  String get nameHint => _('तपाईंको पूरा नाम', 'Your full name');
+  String get confirmPasswordLabel => _('पासवर्ड पुष्टि गर्नुहोस्', 'Confirm password');
+  String get fullNameLabel => _('पूरा नाम', 'Full name');
+  String get loginButton => _('लग इन गर्नुहोस्', 'Log in');
+  String get createAccountButton => _('खाता बनाउनुहोस्', 'Create account');
+  String get noAccount => _('खाता छैन?', "Don't have an account?");
+  String get haveAccount => _('पहिले नै खाता छ?', 'Already have an account?');
+  String get signUpLink => _('साइन अप', 'Sign up');
+  String get loginLink => _('लग इन', 'Log in');
+  String get logout => _('लग आउट', 'Log out');
+  String get logoutConfirmTitle => _('लग आउट गर्ने?', 'Log out?');
+  String get logoutConfirmBody => _('तपाईं यो डिभाइसबाट लग आउट हुनुहुनेछ।', 'You will be signed out on this device.');
+  String get requiredField => _('यो फिल्ड आवश्यक छ।', 'This field is required.');
+  String get invalidEmail => _('मान्य इमेल ठेगाना लेख्नुहोस्।', 'Enter a valid email address.');
+  String get passwordTooShort => _('पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।', 'Password must be at least 8 characters.');
+  String get passwordsDoNotMatch => _('पासवर्ड मिलेन।', 'Passwords do not match.');
+  String get loginFailed => _('लग इन गर्न सकिएन।', 'Could not log in.');
+  String get registrationFailed => _('खाता बनाउन सकिएन।', 'Could not create account.');
+  String get sessionExpired => _('सत्र समाप्त भयो। फेरि लग इन गर्नुहोस्।', 'Session expired. Please log in again.');
+  String get loggingIn => _('लग इन हुँदैछ...', 'Logging in...');
+  String get creatingAccount => _('खाता बनाउँदै...', 'Creating account...');
+  String get showPassword => _('पासवर्ड देखाउनुहोस्', 'Show password');
+  String get hidePassword => _('पासवर्ड लुकाउनुहोस्', 'Hide password');
+  String get networkError => _('इन्टरनेट जडान जाँच गर्नुहोस्।', 'Please check your internet connection.');
+
+  // Family Circle setup
+  String get familyCircleSetupTitle => _('फ्यामिली सर्कल सेटअप', 'Family Circle setup');
+  String get familyCircleSetupIntro => _('फ्यामिली सर्कलमा तपाईंका आपतकालीन सम्पर्कहरू राखिन्छन्। यो वैकल्पिक हो। सम्पर्क नभए पनि तपाईं आपत्कालीन रिपोर्ट पठाउन सक्नुहुन्छ।', 'Family Circle holds your emergency contacts. It is optional: you can submit emergency reports even without any accepted contacts.');
+  String get addContact => _('सम्पर्क थप्नुहोस्', 'Add contact');
+  String get inviteByEmail => _('इमेलबाट निम्ता', 'Invite by email');
+  String get inviteByPhone => _('फोनबाट निम्ता', 'Invite by phone');
+  String get sendInvitation => _('निम्ता पठाउनुहोस्', 'Send invitation');
+  String get invitationCodeLabel => _('निम्ता कोड', 'Invitation code');
+  String get enterInvitationCode => _('निम्ता कोड हाल्नुहोस्', 'Enter invitation code');
+  String get acceptInvitation => _('स्वीकार गर्नुहोस्', 'Accept');
+  String get rejectInvitation => _('अस्वीकार गर्नुहोस्', 'Reject');
+  String get cancelInvitation => _('रद्द गर्नुहोस्', 'Cancel');
+  String get pendingInvitations => _('पेन्डिङ निम्ताहरू', 'Pending invitations');
+  String get receivedInvitations => _('प्राप्त निम्ताहरू', 'Received invitations');
+  String get acceptedContacts => _('स्वीकृत सम्पर्कहरू', 'Accepted contacts');
+  String get noPendingInvitations => _('कुनै पेन्डिङ निम्ता छैन।', 'No pending invitations.');
+  String get noReceivedInvitations => _('कुनै प्राप्त निम्ता छैन।', 'No received invitations.');
+  String get noAcceptedContacts => _('अहिलेसम्म कुनै सम्पर्क स्वीकृत भएको छैन।', 'No accepted contacts yet.');
+  String get invitationSent => _('निम्ता पठाइयो।', 'Invitation sent.');
+  String get invitationCreatedShareCode => _('निम्ता बनाइयो। यो कोड प्राप्तकर्तालाई पठाउनुहोस्।', 'Invitation created. Share this code with the recipient.');
+  String get invitationAccepted => _('निम्ता स्वीकार गरियो।', 'Invitation accepted.');
+  String get invitationRejected => _('निम्ता अस्वीकार गरियो।', 'Invitation rejected.');
+  String get invitationCancelled => _('निम्ता रद्द गरियो।', 'Invitation cancelled.');
+  String get memberRemoved => _('सम्पर्क हटाइयो।', 'Contact removed.');
+  String get removeContact => _('हटाउनुहोस्', 'Remove');
+  String get continueToDashboard => _('ड्यासबोर्डमा जानुहोस्', 'Continue to dashboard');
+  String get setupComplete => _('सेटअप पूरा भयो', 'Setup complete');
+  String get familyCircleOptionalNote => _('यो चरण वैकल्पिक हो। तपाईं अहिले रिपोर्ट पठाउन सक्नुहुन्छ।', 'This step is optional. You can submit reports now.');
+  String get inviteRequiresInternet => _('निम्ता पठाउन इन्टरनेट आवश्यक छ।', 'Internet is required to send invitations.');
+  String get actionRequiresInternet => _('यो कार्यका लागि इन्टरनेट आवश्यक छ।', 'This action requires internet.');
+  String get loading => _('लोड हुँदैछ...', 'Loading...');
+  String get phoneLabel => _('फोन नम्बर', 'Phone number');
+  String get orLabel => _('वा', 'or');
+  String get copyCode => _('कोड कपी गर्नुहोस्', 'Copy code');
+  String get codeCopied => _('कोड कपी भयो।', 'Code copied.');
+  String get refresh => _('रिफ्रेस', 'Refresh');
 
   // Server connection test
   String get apiTestTitle => _('सर्भर परीक्षण', 'Server test');

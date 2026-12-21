@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 
 import '../models/report_record.dart';
@@ -64,8 +66,22 @@ class ReportRepository {
   }
 
   /// Persists a new report immediately.
-  static Future<dynamic> addReport(Map<String, dynamic> report) =>
-      reports.add(report);
+  ///
+  /// A stable [reportId] is assigned here, before the first upload attempt.
+  /// The backend uses it as an idempotency key, so retries of the same local
+  /// report update the same server record instead of creating duplicates.
+  static Future<dynamic> addReport(Map<String, dynamic> report) {
+    final stored = Map<String, dynamic>.from(report);
+    stored.putIfAbsent('reportId', () => newReportId());
+    stored.putIfAbsent('syncStatus', () => 'pending');
+    return reports.add(stored);
+  }
+
+  /// Creates a stable id for a locally created report.
+  static String newReportId() {
+    final suffix = Random().nextInt(0xFFFFFF).toRadixString(16).padLeft(6, '0');
+    return 'local-${DateTime.now().microsecondsSinceEpoch}-$suffix';
+  }
 
   /// Updates only the `syncStatus` of a stored report, leaving every other
   /// field untouched. Used after an online submission succeeds or fails.
@@ -78,6 +94,58 @@ class ReportRepository {
     );
     updated['syncStatus'] = syncStatus;
     await reports.put(key, updated);
+  }
+
+  /// Local reports that still need an upload attempt.
+  static List<ReportRecord> get pendingRecords => records
+      .where((record) => record.syncStatus != 'synced')
+      .toList(growable: false);
+
+  /// Records a successful or failed upload without touching report content.
+  static Future<void> setSyncState(
+    dynamic key,
+    String syncStatus, {
+    String? reportId,
+    String? databaseId,
+    String? error,
+  }) async {
+    final raw = reports.get(key);
+    if (raw is! Map) return;
+
+    final updated = raw.map<String, dynamic>(
+      (dynamic k, dynamic v) => MapEntry('$k', v),
+    );
+    updated['syncStatus'] = syncStatus;
+    if (reportId != null && reportId.isNotEmpty) {
+      updated['reportId'] = reportId;
+    }
+    if (databaseId != null && databaseId.isNotEmpty) {
+      updated['databaseId'] = databaseId;
+    }
+    if (syncStatus == 'synced') {
+      updated.remove('lastSyncError');
+      updated['syncedAt'] = DateTime.now().toIso8601String();
+    } else {
+      updated['lastSyncError'] = error ?? '';
+    }
+    await reports.put(key, updated);
+  }
+
+  /// Ensures an older locally stored report has a stable id for idempotent
+  /// uploads. Returns the id that should be sent to the backend.
+  static Future<String> ensureReportId(dynamic key) async {
+    final raw = reports.get(key);
+    if (raw is! Map) return '';
+    final map = raw.map<String, dynamic>(
+      (dynamic k, dynamic v) => MapEntry('$k', v),
+    );
+    final existing = map['reportId'];
+    if (existing is String && existing.trim().isNotEmpty) return existing;
+
+    final generated = 'local-$key-${DateTime.now().microsecondsSinceEpoch}';
+    map['reportId'] = generated;
+    await reports.put(key, map);
+    return generated;
   }
 
   /// Removes a report from local storage.

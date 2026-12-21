@@ -87,9 +87,17 @@ class ReportDetailsView extends StatelessWidget {
                   _Pill(label: statusLabel, color: statusColor),
                   if (!isSample)
                     _Pill(
-                      label: record.isSynced ? s.syncSynced : s.syncPending,
-                      color: record.isSynced ? AppTheme.green : const Color(0xFFD9822B),
-                      icon: record.isSynced ? Icons.cloud_done_rounded : Icons.cloud_upload_outlined,
+                      label: s.syncLabel(record.syncStatus),
+                      color: record.isSynced
+                          ? AppTheme.green
+                          : record.isFailed
+                              ? AppTheme.red
+                              : const Color(0xFFB26A00),
+                      icon: record.isSynced
+                          ? Icons.cloud_done_rounded
+                          : record.isFailed
+                              ? Icons.cloud_off_rounded
+                              : Icons.cloud_upload_outlined,
                     ),
                 ],
               ),
